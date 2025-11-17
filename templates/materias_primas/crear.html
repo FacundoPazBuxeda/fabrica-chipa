@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Crear Materia Prima</h2>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Nombre</label>
+        <div class="input-group">
+            <input type="text" class="form-control" id="nombre_mp" name="nombre" required>
+            <button type="button"
+                    id="btnVoice_nombre_mp"
+                    class="btn btn-outline-secondary"
+                    onclick="startStopRecording('nombre_mp')">
+                <i class="bi bi-mic"></i> Voz
+            </button>
+        </div>
+        <small class="text-muted">Podés dictar el nombre con el micrófono.</small>
+    </div>
+
+    <div class="mb-3">
+        <label>Unidad de Medida</label>
+        <input type="text" class="form-control" name="unidad" required placeholder="kg, g, litros...">
+    </div>
+
+    <div class="mb-3">
+        <label>Descripción (opcional)</label>
+        <div class="input-group">
+            <textarea class="form-control" id="descripcion_mp" name="descripcion"></textarea>
+            <button type="button"
+                    id="btnVoice_descripcion_mp"
+                    class="btn btn-outline-secondary"
+                    onclick="startStopRecording('descripcion_mp')">
+                <i class="bi bi-mic"></i> Voz
+            </button>
+        </div>
+        <small class="text-muted">También podés dictar una descripción.</small>
+    </div>
+
+    <button class="btn btn-primary">Guardar</button>
+
+</form>
+
+{% include "partials/voice_recorder.html" %}
+
+{% endblock %}

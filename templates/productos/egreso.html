@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Egreso de Producto</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h4>{{ producto.nombre }}</h4>
+        <p><strong>Stock actual:</strong> {{ stock }}</p>
+    </div>
+</div>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Cantidad a egresar</label>
+        <input type="number" step="0.01" class="form-control" name="cantidad" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Lote (opcional)</label>
+        <select class="form-control" name="lote_id">
+            <option value="">-- Seleccionar --</option>
+            {% for lote in lotes %}
+            <option value="{{ lote.id }}">{{ lote.codigo_lote }} ({{ lote.cantidad_inicial }})</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Destino / Observaciones</label>
+        <textarea name="destino" class="form-control"></textarea>
+    </div>
+
+    <button class="btn btn-warning">
+        <i class="bi bi-box-arrow-right"></i> Registrar Egreso
+    </button>
+
+</form>
+
+{% endblock %}

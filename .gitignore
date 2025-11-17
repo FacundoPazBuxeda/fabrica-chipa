@@ -1,0 +1,33 @@
+# Virtual env
+venv/
+env/
+
+# Credenciales
+credenciales/
+*.json
+
+# Django
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# SQLite (por si usas)
+*.sqlite3
+
+# Archivos temporales
+*.log
+*.wav
+*.webm
+*.ogg
+
+# VSCode / PyCharm
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Railway configs
+.env

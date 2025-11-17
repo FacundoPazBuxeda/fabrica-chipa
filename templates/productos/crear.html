@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Crear Producto</h2>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Nombre</label>
+        <input type="text" class="form-control" name="nombre" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Unidad de Medida</label>
+        <input type="text" class="form-control" name="unidad" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Vida Útil (días)</label>
+        <input type="number" class="form-control" name="shelf" required>
+    </div>
+
+    <button class="btn btn-primary">Guardar</button>
+
+</form>
+
+{% endblock %}

@@ -1,0 +1,33 @@
+from django.db import models
+
+
+class DemandaHistoricaIA(models.Model):
+    id_producto = models.ForeignKey('productos.Producto', on_delete=models.CASCADE, null=True, blank=True)
+    
+    fecha = models.DateField()
+    cantidad = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.fecha} - {self.cantidad}"
+
+
+class PrediccionDemandaIA(models.Model):
+    id_producto = models.ForeignKey('productos.Producto', on_delete=models.CASCADE)
+    
+    modelo = models.CharField(max_length=100)
+    fecha_generacion = models.DateTimeField(auto_now_add=True)
+    horizonte_dias = models.IntegerField(default=7)
+    fuente_datos = models.CharField(max_length=100)
+
+    def __str__(self):
+        return f"Predicción {self.modelo} - {self.id_producto.nombre}"
+
+
+class PrediccionDemandaDetalleIA(models.Model):
+    id_prediccion = models.ForeignKey(PrediccionDemandaIA, on_delete=models.CASCADE)
+    
+    fecha = models.DateField()
+    cantidad_predicha = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.fecha}: {self.cantidad_predicha}"

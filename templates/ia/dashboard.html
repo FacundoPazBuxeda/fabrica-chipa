@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Predicción de Demanda - IA</h2>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Producto</label>
+        <select class="form-control" name="producto_id">
+            {% for p in productos %}
+            <option value="{{ p.id }}">{{ p.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <button class="btn btn-success">
+        <i class="bi bi-robot"></i> Generar Predicción
+    </button>
+
+</form>
+
+{% endblock %}

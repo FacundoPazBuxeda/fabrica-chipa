@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Ingreso de Materia Prima</h2>
+
+<p><strong>{{ mp.nombre }}</strong> ({{ mp.unidad_medida }})</p>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Cantidad</label>
+        <input type="number" step="0.01" class="form-control" name="cantidad" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Observaciones</label>
+        <textarea class="form-control" name="observaciones"></textarea>
+    </div>
+
+    <button class="btn btn-primary">Registrar Ingreso</button>
+
+</form>
+
+{% endblock %}

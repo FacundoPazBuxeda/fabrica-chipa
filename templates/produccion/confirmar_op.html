@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Crear Orden de Producción</h2>
+
+<form method="POST">{% csrf_token %}
+
+    <div class="mb-3">
+        <label>Producto</label>
+        <select class="form-control" name="producto_id">
+            {% for p in productos %}
+            <option value="{{ p.id }}">{{ p.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Cantidad a producir</label>
+        <div class="input-group">
+            <input type="number"
+                   step="0.01"
+                   class="form-control voice-numeric"
+                   id="cantidad_op"
+                   name="cantidad"
+                   required>
+            <button type="button"
+                    id="btnVoice_cantidad_op"
+                    class="btn btn-outline-secondary"
+                    onclick="startStopRecording('cantidad_op')">
+                <i class="bi bi-mic"></i> Voz
+            </button>
+        </div>
+        <small class="text-muted">
+            Podés dictar la cantidad, por ejemplo: “50”, “cincuenta”, “producir 30 kilos”.
+            El sistema intentará extraer el número.
+        </small>
+    </div>
+
+    <div class="mb-3">
+        <label>Fecha de producción</label>
+        <input type="date" class="form-control" name="fecha" required>
+    </div>
+
+    <button class="btn btn-primary">Crear Orden</button>
+
+</form>
+
+{% include "partials/voice_recorder.html" %}
+
+{% endblock %}

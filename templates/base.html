@@ -1,0 +1,336 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{{ title|default:"Fábrica de Chipá" }}</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap Icons -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --sidebar-bg: #222d32;
+        --sidebar-bg-hover: #1a2226;
+        --sidebar-border: #1a2226;
+        --sidebar-link: #b8c7ce;
+        --sidebar-link-active: #ffffff;
+        --sidebar-link-icon: #4b646f;
+        --main-bg: #ecf0f5;
+        --navbar-bg: #3c8dbc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Nunito", system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, sans-serif;
+        background-color: var(--main-bg);
+        margin: 0;
+      }
+
+      .main-wrapper {
+        min-height: 100vh;
+      }
+
+      .main-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        background-color: var(--navbar-bg);
+        color: #fff;
+        z-index: 1030;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+      }
+
+      .main-header .navbar-brand {
+        color: #fff;
+        font-weight: 700;
+        margin-right: 2rem;
+        display: flex;
+        align-items: center;
+      }
+
+      .main-header .navbar-brand i {
+        margin-right: 0.5rem;
+      }
+
+      .main-header .navbar-text {
+        color: #e1f0ff;
+        font-size: 0.85rem;
+      }
+
+      /* SIDEBAR */
+      .main-sidebar {
+        position: fixed;
+        top: 56px; /* debajo del header */
+        left: 0;
+        bottom: 0;
+        width: 250px;
+        background-color: var(--sidebar-bg);
+        padding-top: 1rem;
+        border-right: 1px solid var(--sidebar-border);
+        overflow-y: auto;
+      }
+
+      .sidebar-menu {
+        list-style: none;
+        padding-left: 0;
+        margin: 0;
+      }
+
+      .sidebar-menu li {
+        margin-bottom: 2px;
+      }
+
+      .sidebar-menu a {
+        display: flex;
+        align-items: center;
+        padding: 0.6rem 1rem;
+        color: var(--sidebar-link);
+        font-size: 0.95rem;
+        text-decoration: none;
+        border-radius: 0;
+      }
+
+      .sidebar-menu a i {
+        margin-right: 0.5rem;
+        font-size: 1.1rem;
+        color: var(--sidebar-link-icon);
+      }
+
+      .sidebar-menu a:hover {
+        background-color: var(--sidebar-bg-hover);
+        color: #ffffff;
+      }
+
+      .sidebar-menu a.active {
+        background-color: var(--navbar-bg);
+        color: var(--sidebar-link-active);
+      }
+
+      .sidebar-menu a.active i {
+        color: #ffffff;
+      }
+
+      /* CONTENT */
+      .content-wrapper {
+        margin-top: 56px;
+        margin-left: 250px;
+        padding: 1.5rem 1.5rem 2rem 1.5rem;
+      }
+
+      .content-header {
+        margin-bottom: 1.5rem;
+      }
+
+      .content-header h2 {
+        font-size: 1.6rem;
+        font-weight: 600;
+      }
+
+      .breadcrumb {
+        margin-bottom: 0;
+        font-size: 0.85rem;
+      }
+
+      /* CARDS */
+      .card {
+        border: none;
+        border-radius: 0.5rem;
+      }
+
+      .card-header {
+        border-bottom: none;
+        background-color: transparent;
+        font-weight: 600;
+      }
+
+      .card-shadow {
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+
+      /* MESSAGES */
+      .messages-container {
+        margin-bottom: 1rem;
+      }
+
+      /* SMALL SCREEN ADJUSTMENTS */
+      @media (max-width: 992px) {
+        .main-sidebar {
+          width: 220px;
+        }
+        .content-wrapper {
+          margin-left: 220px;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .main-sidebar {
+          position: fixed;
+          transform: translateX(-100%);
+          transition: transform 0.25s ease-in-out;
+        }
+        .main-sidebar.show {
+          transform: translateX(0);
+        }
+        .content-wrapper {
+          margin-left: 0;
+          padding: 1rem;
+        }
+        .sidebar-toggle-btn {
+          display: inline-flex !important;
+        }
+      }
+
+      .sidebar-toggle-btn {
+        display: none;
+        border: none;
+        background: transparent;
+        color: #ffffff;
+        font-size: 1.2rem;
+        margin-right: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="main-wrapper">
+      <!-- HEADER / NAVBAR -->
+      <header class="main-header">
+        <button class="sidebar-toggle-btn" id="sidebarToggle">
+          <i class="bi bi-list"></i>
+        </button>
+
+        <a class="navbar-brand" href="/">
+          <i class="bi bi-shop"></i> Fábrica de Chipá
+        </a>
+
+        <span class="navbar-text d-none d-sm-inline">
+          Sistema de stock, producción y IA
+        </span>
+      </header>
+
+      <!-- SIDEBAR -->
+      <aside class="main-sidebar" id="sidebar">
+        <ul class="sidebar-menu">
+          <li>
+            <a href="/" class="{% if request.path == '/' %}active{% endif %}">
+              <i class="bi bi-speedometer2"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/materias-primas/"
+              class="{% if request.path|slice:':17' == '/materias-primas/' %}active{% endif %}"
+            >
+              <i class="bi bi-box"></i>
+              <span>Materias Primas</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/productos/"
+              class="{% if request.path|slice:':10' == '/productos' %}active{% endif %}"
+            >
+              <i class="bi bi-basket"></i>
+              <span>Productos</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/produccion/"
+              class="{% if request.path|slice:':11' == '/produccion' %}active{% endif %}"
+            >
+              <i class="bi bi-gear"></i>
+              <span>Producción</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/logistica/"
+              class="{% if request.path|slice:':10' == '/logistica' %}active{% endif %}"
+            >
+              <i class="bi bi-truck"></i>
+              <span>Logística</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/ia/"
+              class="{% if request.path|slice:':4' == '/ia/' %}active{% endif %}"
+            >
+              <i class="bi bi-graph-up"></i>
+              <span>Predicción IA</span>
+            </a>
+          </li>
+        </ul>
+      </aside>
+
+      <!-- CONTENT -->
+      <main class="content-wrapper">
+        <div class="content-header">
+          {% block header %}
+          <!-- Aquí podrías colocar breadcrumbs si querés -->
+          {% endblock %}
+        </div>
+
+        <div class="messages-container">
+          {% if messages %} {% for message in messages %}
+          <div
+            class="alert alert-{{ message.tags }} alert-dismissible fade show"
+            role="alert"
+          >
+            {{ message }}
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="alert"
+            ></button>
+          </div>
+          {% endfor %} {% endif %}
+        </div>
+
+        {% block content %} {% endblock %}
+      </main>
+    </div>
+
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      (function () {
+        const sidebar = document.getElementById("sidebar");
+        const toggleBtn = document.getElementById("sidebarToggle");
+
+        if (toggleBtn && sidebar) {
+          toggleBtn.addEventListener("click", function () {
+            sidebar.classList.toggle("show");
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

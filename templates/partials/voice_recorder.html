@@ -1,0 +1,155 @@
+{# templates/partials/voice_recorder.html #}
+<script>
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let currentTargetInputId = null;
+
+    async function startStopRecording(targetInputId) {
+        const button = document.getElementById('btnVoice_' + targetInputId);
+
+        if (!isRecording) {
+            // Iniciar grabación
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                currentTargetInputId = targetInputId;
+
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    enviarAudioAlServidor(audioBlob, currentTargetInputId);
+                    // detener el stream del micrófono
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+
+                isRecording = true;
+                button.classList.remove('btn-outline-secondary');
+                button.classList.add('btn-danger');
+                button.innerHTML = '<i class="bi bi-mic-mute"></i> Grabando...';
+            } catch (err) {
+                console.error(err);
+                alert("No se pudo acceder al micrófono.");
+            }
+        } else {
+            // Detener grabación
+            mediaRecorder.stop();
+            isRecording = false;
+            button.classList.remove('btn-danger');
+            button.classList.add('btn-outline-secondary');
+            button.innerHTML = '<i class="bi bi-mic"></i> Voz';
+        }
+    }
+
+    function enviarAudioAlServidor(audioBlob, targetInputId) {
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'audio.webm');
+
+        fetch('/ia/stt/', {
+            method: 'POST',
+            body: formData
+        })
+        .then(resp => resp.json())
+        .then(data => {
+            if (data.texto) {
+                insertarTextoEnInput(data.texto, targetInputId);
+            } else if (data.error) {
+                alert("Error al transcribir: " + data.error);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Ocurrió un error al enviar el audio.");
+        });
+    }
+
+    function insertarTextoEnInput(texto, targetInputId) {
+        const input = document.getElementById(targetInputId);
+        if (!input) return;
+
+        // Si el input es numérico o tiene clase voice-numeric, intentamos parsear un número
+        const isNumericInput =
+            input.type === 'number' ||
+            input.classList.contains('voice-numeric');
+
+        if (isNumericInput) {
+            const numero = extraerNumeroDeTexto(texto);
+            if (numero !== null) {
+                input.value = numero;
+                return;
+            }
+            // Si no pudimos extraer número, caemos al comportamiento normal de dictado
+        }
+
+        // Comportamiento de dictado normal
+        if (input.value) {
+            input.value = (input.value + ' ' + texto).trim();
+        } else {
+            input.value = texto;
+        }
+    }
+
+    function extraerNumeroDeTexto(texto) {
+        if (!texto) return null;
+        const t = texto.toLowerCase();
+
+        // 1) Intentar encontrar dígitos dentro del texto: "producir 50 kilos"
+        const matchDigits = t.match(/\d+([.,]\d+)?/);
+        if (matchDigits) {
+            const valor = matchDigits[0].replace(',', '.');
+            const num = parseFloat(valor);
+            if (!isNaN(num)) {
+                return num;
+            }
+        }
+
+        // 2) Intentar mapear palabras simples en español
+        const mapaPalabras = {
+            "cero": 0,
+            "uno": 1,
+            "una": 1,
+            "dos": 2,
+            "tres": 3,
+            "cuatro": 4,
+            "cinco": 5,
+            "seis": 6,
+            "siete": 7,
+            "ocho": 8,
+            "nueve": 9,
+            "diez": 10,
+            "once": 11,
+            "doce": 12,
+            "trece": 13,
+            "catorce": 14,
+            "quince": 15,
+            "veinte": 20,
+            "treinta": 30,
+            "cuarenta": 40,
+            "cincuenta": 50,
+            "sesenta": 60,
+            "setenta": 70,
+            "ochenta": 80,
+            "noventa": 90,
+            "cien": 100
+        };
+
+        const palabras = t.split(/\s+/);
+        for (let p of palabras) {
+            p = p.replace(/[.,;]/g, '');
+            if (mapaPalabras.hasOwnProperty(p)) {
+                return mapaPalabras[p];
+            }
+        }
+
+        // 3) Si no encontramos nada, devolvemos null
+        return null;
+    }
+</script>

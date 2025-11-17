@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Resultado de Predicción</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h4>{{ pred.id_producto.nombre }}</h4>
+        <p><strong>Modelo:</strong> {{ pred.modelo }}</p>
+        <p><strong>Fecha:</strong> {{ pred.fecha_generacion }}</p>
+    </div>
+</div>
+
+<h4>Valores Predichos</h4>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Cantidad Predicha</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for d in detalles %}
+        <tr>
+            <td>{{ d.fecha }}</td>
+            <td>{{ d.cantidad_predicha }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<a href="/ia/" class="btn btn-secondary mt-3">Volver</a>
+
+{% endblock %}

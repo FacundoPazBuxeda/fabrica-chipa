@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Ruta Generada</h2>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p><strong>Descripción del envío:</strong></p>
+        <p>{{ descripcion }}</p>
+
+        <a href="{{ link }}" target="_blank" class="btn btn-primary mt-3">
+            <i class="bi bi-geo"></i> Abrir en Google Maps
+        </a>
+    </div>
+</div>
+
+{% endblock %}

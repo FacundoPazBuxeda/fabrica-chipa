@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Detalle Materia Prima</h2>
+
+<div class="card mb-4 shadow-sm">
+    <div class="card-body">
+
+        <h4>{{ mp.nombre }}</h4>
+        <p>Unidad: {{ mp.unidad_medida }}</p>
+        <p><strong>Stock actual:</strong> {{ stock }}</p>
+    </div>
+</div>
+
+<h4>Movimientos</h4>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Cantidad</th>
+            <th>Obs.</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for mov in movimientos %}
+        <tr>
+            <td>{{ mov.fecha }}</td>
+            <td>{{ mov.tipo }}</td>
+            <td>{{ mov.cantidad }}</td>
+            <td>{{ mov.observaciones }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}
