@@ -5,7 +5,9 @@ from materias_primas.services import (
     registrar_ingreso_materia_prima,
     obtener_stock_materia_prima
 )
+
 from django.contrib.auth.decorators import login_required
+
 
 
 @login_required
@@ -66,3 +68,33 @@ def detalle_materia_prima(request, materia_id):
         "stock": stock,
         "movimientos": movimientos
     })
+
+@login_required
+def editar_materia_prima(request, materia_id):
+    materia = get_object_or_404(MateriaPrima, pk=materia_id, activo=True)
+
+    if request.method == "POST":
+        materia.nombre = request.POST.get("nombre")
+        materia.unidad_medida = request.POST.get("unidad")
+        materia.descripcion = request.POST.get("descripcion") or ""
+        stock_minimo = request.POST.get("stock_minimo")
+
+        try:
+            materia.stock_minimo = float(stock_minimo) if stock_minimo not in [None, ""] else None
+        except ValueError:
+            materia.stock_minimo = None
+
+        materia.save()
+        messages.success(request, "Materia prima actualizada correctamente.")
+        return redirect("listar_materias_primas")
+
+    return render(request, "materias_primas/editar.html", {"materia": materia})
+
+
+@login_required
+def eliminar_materia_prima(request, materia_id):
+    materia = get_object_or_404(MateriaPrima, pk=materia_id, activo=True)
+    materia.activo = False
+    materia.save()
+    messages.success(request, "Materia prima eliminada (inactivada) correctamente.")
+    return redirect("listar_materias_primas")

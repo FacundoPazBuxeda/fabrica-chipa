@@ -63,3 +63,33 @@ def egreso_producto(request, producto_id):
         "stock": stock,
         "lotes": lotes
     })
+
+@login_required
+def editar_producto(request, producto_id):
+    producto = get_object_or_404(Producto, pk=producto_id, activo=True)
+
+    if request.method == "POST":
+        producto.nombre = request.POST.get("nombre")
+        producto.descripcion = request.POST.get("descripcion") or ""
+        producto.unidad_medida = request.POST.get("unidad")
+        shelf_life = request.POST.get("shelf_life")
+
+        try:
+            producto.shelf_life_dias = int(shelf_life) if shelf_life not in [None, ""] else None
+        except ValueError:
+            producto.shelf_life_dias = None
+
+        producto.save()
+        messages.success(request, "Producto actualizado correctamente.")
+        return redirect("listar_productos")
+
+    return render(request, "productos/editar.html", {"producto": producto})
+
+
+@login_required
+def eliminar_producto(request, producto_id):
+    producto = get_object_or_404(Producto, pk=producto_id, activo=True)
+    producto.activo = False
+    producto.save()
+    messages.success(request, "Producto eliminado (inactivado) correctamente.")
+    return redirect("listar_productos")

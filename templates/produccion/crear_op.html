@@ -3,110 +3,230 @@
 
 <h2 class="mb-4">Crear Orden de Producción</h2>
 
-<form method="POST">{% csrf_token %}
+<div class="row">
+    <!-- Formulario principal -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-gear"></i> Datos de la orden</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
 
-    <div class="mb-3">
-        <label>Producto</label>
-        <select class="form-control" name="producto_id">
-            {% for p in productos %}
-            <option value="{{ p.id }}">{{ p.nombre }}</option>
-            {% endfor %}
-        </select>
-    </div>
+                    <div class="row">
+                        <!-- Selección manual de producto -->
+                        <div class="col-md-6 mb-3">
+                            <label for="id_producto_select">Producto</label>
+                            <select class="form-control" name="producto_id" id="id_producto_select" required>
+                                {% for p in productos %}
+                                <option value="{{ p.id }}">{{ p.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-    <div class="mb-3">
-        <label>Cantidad a producir</label>
-        <div class="input-group">
-            <input type="number" step="0.01" class="form-control" id="cantidad_op" name="cantidad" required>
-            <button type="button"
-                    id="btnVoice_cantidad_op"
-                    class="btn btn-outline-secondary"
-                    onclick="startStopRecording('cantidad_op')">
-                <i class="bi bi-mic"></i> Voz
-            </button>
+                        <!-- Cantidad -->
+                        <div class="col-md-6 mb-3">
+                            <label for="id_cantidad">Cantidad a producir</label>
+                            <input type="number"
+                                   step="0.01"
+                                   class="form-control"
+                                   name="cantidad"
+                                   id="id_cantidad"
+                                   required
+                                   data-voice-role="cantidad">
+                            <small class="text-muted">
+                                Si usás comando de voz, este campo se completa automáticamente.
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Fecha -->
+                        <div class="col-md-6 mb-3">
+                            <label for="id_fecha">Fecha de producción</label>
+                            <input type="date"
+                                   class="form-control"
+                                   name="fecha"
+                                   id="id_fecha"
+                                   required>
+                        </div>
+
+                        <!-- Observaciones -->
+                        <div class="col-md-6 mb-3">
+                            <label for="id_observaciones">Observaciones (opcional)</label>
+                            <div class="input-group">
+                                <textarea class="form-control"
+                                          name="observaciones"
+                                          id="id_observaciones"
+                                          rows="1"></textarea>
+                                <button type="button"
+                                        id="btnVoice_id_observaciones"
+                                        class="btn btn-outline-secondary"
+                                        onclick="startStopRecording('id_observaciones')">
+                                    <i class="bi bi-mic"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary mt-2">Crear Orden</button>
+                    <a href="{% url 'listar_ordenes' %}" class="btn btn-secondary mt-2 ms-2">
+                        Volver
+                    </a>
+                </form>
+            </div>
         </div>
-        <small class="text-muted">Podés dictar la cantidad, luego corregir a mano si hace falta.</small>
     </div>
 
-    <div class="mb-3">
-        <label>Fecha de producción</label>
-        <input type="date" class="form-control" name="fecha" required>
+    <!-- Panel de comando de voz -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-mic"></i> Comando por voz</h5>
+                <span id="voice_status_badge" class="badge bg-secondary">Esperando</span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">
+                    Podés dictar la orden completa, por ejemplo:
+                </p>
+                <ul class="text-muted small mb-3">
+                    <li>“Producir 5 bolsas de chipa tradicional”</li>
+                    <li>“Producir diez kilos de chipa tradicional”</li>
+                </ul>
+
+                <!-- Campo donde se pega el comando reconocido -->
+                <div class="mb-3">
+                    <label for="id_producto_voz" class="form-label">Último comando reconocido</label>
+                    <div class="input-group">
+                        <input type="text"
+                               class="form-control"
+                               id="id_producto_voz"
+                               data-voice-role="producto"
+                               placeholder="Aquí aparecerá lo que entienda el sistema">
+                        <button type="button"
+                                id="btnVoice_id_producto_voz"
+                                class="btn btn-outline-secondary"
+                                onclick="startStopRecording('id_producto_voz')">
+                            <i class="bi bi-mic"></i> Voz
+                        </button>
+                    </div>
+                    <small class="text-muted">
+                        Este texto no se guarda, solo sirve para que veas qué escuchó el sistema.
+                    </small>
+                </div>
+
+                <!-- Resumen interpretado -->
+                <div class="mb-3">
+                    <label class="form-label">Resumen interpretado</label>
+                    <div class="border rounded p-2 bg-light small" id="voice_summary_box">
+                        <div><strong>Cantidad:</strong> <span id="voice_res_cantidad">—</span></div>
+                        <div><strong>Producto (texto):</strong> <span id="voice_res_producto">—</span></div>
+                    </div>
+                    <small class="text-muted">
+                        Si todo se entendió bien, la cantidad se copia al formulario y se intentará seleccionar
+                        el producto correspondiente.
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        onclick="limpiarComandoVoz()">
+                    <i class="bi bi-x-circle"></i> Limpiar comando
+                </button>
+            </div>
+        </div>
     </div>
+</div>
 
-    <button class="btn btn-primary">Crear Orden</button>
+{% include "partials/voice_recorder.html" %}
 
-</form>
-
-<!-- JS de control por voz (mismo patrón que en materias primas) -->
 <script>
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let isRecording = false;
+/**
+ * Escucha cambios en el campo de comando por voz y trata de
+ * seleccionar automáticamente el producto en el <select>.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    const inputProductoVoz = document.querySelector('[data-voice-role="producto"]');
+    const selectProducto = document.getElementById('id_producto_select');
+    const resumenCantidad = document.getElementById('voice_res_cantidad');
+    const resumenProducto = document.getElementById('voice_res_producto');
+    const badgeEstado = document.getElementById('voice_status_badge');
 
-    async function startStopRecording(targetInputId) {
-        const button = document.getElementById('btnVoice_' + targetInputId);
+    if (inputProductoVoz && selectProducto) {
+        inputProductoVoz.addEventListener('input', function () {
+            const texto = inputProductoVoz.value.toLowerCase().trim();
+            if (!texto) return;
 
-        if (!isRecording) {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
-                audioChunks = [];
+            let mejorOpcion = null;
+            let mejorScore = 0;
 
-                mediaRecorder.ondataavailable = event => {
-                    if (event.data.size > 0) {
-                        audioChunks.push(event.data);
+            for (let option of selectProducto.options) {
+                const nombre = option.text.toLowerCase();
+                if (!nombre) continue;
+
+                const palabras = texto.split(/\s+/);
+                let score = 0;
+                for (const p of palabras) {
+                    if (p && nombre.includes(p)) {
+                        score++;
                     }
-                };
-
-                mediaRecorder.onstop = () => {
-                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                    enviarAudioAlServidor(audioBlob, targetInputId);
-                };
-
-                mediaRecorder.start();
-                isRecording = true;
-                button.classList.remove('btn-outline-secondary');
-                button.classList.add('btn-danger');
-                button.innerHTML = '<i class="bi bi-mic-mute"></i> Detener';
-            } catch (err) {
-                console.error(err);
-                alert("No se pudo acceder al micrófono.");
-            }
-        } else {
-            mediaRecorder.stop();
-            isRecording = false;
-            button.classList.remove('btn-danger');
-            button.classList.add('btn-outline-secondary');
-            button.innerHTML = '<i class="bi bi-mic"></i> Voz';
-        }
-    }
-
-    function enviarAudioAlServidor(audioBlob, targetInputId) {
-        const formData = new FormData();
-        formData.append('audio', audioBlob, 'audio.webm');
-
-        fetch('/ia/stt/', {
-            method: 'POST',
-            body: formData
-        })
-        .then(resp => resp.json())
-        .then(data => {
-            if (data.texto) {
-                const input = document.getElementById(targetInputId);
-                if (input.value) {
-                    input.value = (input.value + ' ' + data.texto).trim();
-                } else {
-                    input.value = data.texto;
                 }
-            } else if (data.error) {
-                alert("Error al transcribir: " + data.error);
+
+                if (score > mejorScore) {
+                    mejorScore = score;
+                    mejorOpcion = option;
+                }
             }
-        })
-        .catch(err => {
-            console.error(err);
-            alert("Ocurrió un error al enviar el audio.");
+
+            if (mejorOpcion && mejorScore >= 1) {
+                selectProducto.value = mejorOpcion.value;
+            }
         });
     }
+
+    // Escuchar evento global de parseo de voz (lo disparamos desde voice_recorder)
+    document.addEventListener('voiceCommandParsed', function (e) {
+        const data = e.detail || {};
+        const cant = data.cantidad;
+        const prod = data.producto;
+
+        if (resumenCantidad) {
+            resumenCantidad.textContent = cant != null ? cant : '—';
+        }
+        if (resumenProducto) {
+            resumenProducto.textContent = prod || '—';
+        }
+
+        if (badgeEstado) {
+            if (cant != null && prod) {
+                badgeEstado.textContent = "Interpretado";
+                badgeEstado.className = "badge bg-success";
+            } else if (cant != null || prod) {
+                badgeEstado.textContent = "Parcial";
+                badgeEstado.className = "badge bg-warning text-dark";
+            } else {
+                badgeEstado.textContent = "No entendido";
+                badgeEstado.className = "badge bg-danger";
+            }
+        }
+    });
+});
+
+function limpiarComandoVoz() {
+    const inputProductoVoz = document.getElementById('id_producto_voz');
+    const resumenCantidad = document.getElementById('voice_res_cantidad');
+    const resumenProducto = document.getElementById('voice_res_producto');
+    const badgeEstado = document.getElementById('voice_status_badge');
+
+    if (inputProductoVoz) inputProductoVoz.value = "";
+    if (resumenCantidad) resumenCantidad.textContent = "—";
+    if (resumenProducto) resumenProducto.textContent = "—";
+    if (badgeEstado) {
+        badgeEstado.textContent = "Esperando";
+        badgeEstado.className = "badge bg-secondary";
+    }
+}
 </script>
 
 {% endblock %}

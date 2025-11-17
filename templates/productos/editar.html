@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Editar Producto</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label>Nombre</label>
+        <input type="text"
+               class="form-control"
+               name="nombre"
+               value="{{ producto.nombre }}"
+               required>
+    </div>
+
+    <div class="mb-3">
+        <label>Unidad de Medida</label>
+        <input type="text"
+               class="form-control"
+               name="unidad"
+               value="{{ producto.unidad_medida }}"
+               required>
+    </div>
+
+    <div class="mb-3">
+        <label>Vida útil (días)</label>
+        <input type="number"
+               class="form-control"
+               name="shelf_life"
+               value="{{ producto.shelf_life_dias }}">
+    </div>
+
+    <div class="mb-3">
+        <label>Descripción</label>
+        <textarea class="form-control"
+                  name="descripcion"
+                  rows="2">{{ producto.descripcion }}</textarea>
+    </div>
+
+    <button class="btn btn-primary">Guardar cambios</button>
+    <a href="{% url 'listar_productos' %}" class="btn btn-secondary ms-2">Volver</a>
+
+    <a href="{% url 'eliminar_producto' producto.id %}"
+       class="btn btn-danger float-end"
+       onclick="return confirm('¿Eliminar (inactivar) este producto?')">
+        Eliminar
+    </a>
+</form>
+
+{% endblock %}

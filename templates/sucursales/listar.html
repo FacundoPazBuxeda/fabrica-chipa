@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Sucursales</h2>
+
+<a href="{% url 'crear_sucursal' %}" class="btn btn-primary mb-3">
+    <i class="bi bi-plus-circle"></i> Nueva Sucursal
+</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Ciudad</th>
+            <th>Provincia</th>
+            <th>Tipo</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in sucursales %}
+        <tr>
+            <td>{{ s.nombre }}</td>
+            <td>{{ s.ciudad }}</td>
+            <td>{{ s.provincia }}</td>
+            <td>{{ s.tipo }}</td>
+            <td>
+                <a href="{% url 'editar_sucursal' s.id %}" class="btn btn-sm btn-warning">Editar</a>
+                <a href="{% url 'eliminar_sucursal' s.id %}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('¿Eliminar sucursal?')">Eliminar</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No hay sucursales cargadas.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

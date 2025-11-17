@@ -10,6 +10,7 @@ urlpatterns = [
     path('produccion/', include('produccion.urls')),
     path('logistica/', include('logistica.urls')),
     path('ia/', include('ia.urls')),
+    path('sucursales/', include('sucursales.urls')),
 
     # 🔹 rutas de login/logout/password reset, etc.
     path('accounts/', include('django.contrib.auth.urls')),

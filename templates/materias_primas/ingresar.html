@@ -1,24 +1,115 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 class="mb-4">Ingreso de Materia Prima</h2>
+<h2 class="mb-4">
+    Ingreso de Materia Prima: {{ materia.nombre }}
+</h2>
 
-<p><strong>{{ mp.nombre }}</strong> ({{ mp.unidad_medida }})</p>
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            {% csrf_token %}
 
-<form method="POST">{% csrf_token %}
+            <div class="mb-3">
+                <label>Materia Prima</label>
+                <input type="text"
+                       class="form-control"
+                       value="{{ materia.nombre }}"
+                       readonly>
+            </div>
 
-    <div class="mb-3">
-        <label>Cantidad</label>
-        <input type="number" step="0.01" class="form-control" name="cantidad" required>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>Cantidad</label>
+                    <div class="input-group">
+                        <input type="number"
+                               step="0.01"
+                               class="form-control"
+                               name="cantidad"
+                               id="id_cantidad"
+                               required
+                               data-voice-role="cantidad">
+                        <button type="button"
+                                id="btnVoice_id_cantidad"
+                                class="btn btn-outline-secondary"
+                                onclick="startStopRecording('id_cantidad')">
+                            <i class="bi bi-mic"></i> Voz
+                        </button>
+                    </div>
+                    <small class="text-muted">
+                        Podés decir: “ingreso 10 kilos de harina 0000”.
+                        Se intentará extraer la cantidad automáticamente.
+                    </small>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label>Unidad</label>
+                    <div class="input-group">
+                        <input type="text"
+                               class="form-control"
+                               name="unidad"
+                               id="id_unidad"
+                               value="{{ materia.unidad_medida }}"
+                               data-voice-role="unidad">
+                        <button type="button"
+                                id="btnVoice_id_unidad"
+                                class="btn btn-outline-secondary"
+                                onclick="startStopRecording('id_unidad')">
+                            <i class="bi bi-mic"></i> Voz
+                        </button>
+                    </div>
+                    <small class="text-muted">
+                        Si en la frase mencionás “kilos”, “bolsas”, “paquetes”, etc.,
+                        se completará automáticamente.
+                    </small>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label>Producto (texto desde voz)</label>
+                    <div class="input-group">
+                        <input type="text"
+                               class="form-control"
+                               id="id_producto_voz"
+                               data-voice-role="producto"
+                               placeholder="Ej: harina 0000">
+                        <button type="button"
+                                id="btnVoice_id_producto_voz"
+                                class="btn btn-outline-secondary"
+                                onclick="startStopRecording('id_producto_voz')">
+                            <i class="bi bi-mic"></i> Voz
+                        </button>
+                    </div>
+                    <small class="text-muted">
+                        Esto no cambia la materia prima seleccionada,
+                        pero te permite ver qué producto detectó el comando de voz.
+                    </small>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label>Observaciones (opcional)</label>
+                <div class="input-group">
+                    <textarea class="form-control"
+                              name="observaciones"
+                              id="id_observaciones"
+                              rows="2"></textarea>
+                    <button type="button"
+                            id="btnVoice_id_observaciones"
+                            class="btn btn-outline-secondary"
+                            onclick="startStopRecording('id_observaciones')">
+                        <i class="bi bi-mic"></i> Voz
+                    </button>
+                </div>
+            </div>
+
+            <button class="btn btn-primary">Registrar Ingreso</button>
+            <a href="{% url 'listar_materias_primas' %}" class="btn btn-secondary ms-2">
+                Volver
+            </a>
+        </form>
     </div>
+</div>
 
-    <div class="mb-3">
-        <label>Observaciones</label>
-        <textarea class="form-control" name="observaciones"></textarea>
-    </div>
-
-    <button class="btn btn-primary">Registrar Ingreso</button>
-
-</form>
+{% include "partials/voice_recorder.html" %}
 
 {% endblock %}

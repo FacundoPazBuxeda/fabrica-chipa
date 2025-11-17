@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Editar Materia Prima</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label>Nombre</label>
+        <input type="text"
+               class="form-control"
+               name="nombre"
+               value="{{ materia.nombre }}"
+               required>
+    </div>
+
+    <div class="mb-3">
+        <label>Unidad de Medida</label>
+        <input type="text"
+               class="form-control"
+               name="unidad"
+               value="{{ materia.unidad_medida }}"
+               required>
+    </div>
+
+    <div class="mb-3">
+        <label>Stock mínimo (opcional)</label>
+        <input type="number"
+               step="0.01"
+               class="form-control"
+               name="stock_minimo"
+               value="{{ materia.stock_minimo }}">
+    </div>
+
+    <div class="mb-3">
+        <label>Descripción (opcional)</label>
+        <textarea class="form-control"
+                  name="descripcion"
+                  rows="2">{{ materia.descripcion }}</textarea>
+    </div>
+
+    <button class="btn btn-primary">Guardar cambios</button>
+    <a href="{% url 'listar_materias_primas' %}" class="btn btn-secondary ms-2">Volver</a>
+
+    <a href="{% url 'eliminar_materia_prima' materia.id %}"
+       class="btn btn-danger float-end"
+       onclick="return confirm('¿Eliminar (inactivar) esta materia prima?')">
+        Eliminar
+    </a>
+</form>
+
+{% endblock %}

@@ -287,6 +287,15 @@
               <span>Predicción IA</span>
             </a>
           </li>
+          <li>
+            <a
+              href="/sucursales/"
+              class="{% if request.path|slice:':11' == '/sucursales' %}active{% endif %}"
+            >
+              <i class="bi bi-building"></i>
+              <span>Sucursales</span>
+            </a>
+          </li>
         </ul>
       </aside>
 

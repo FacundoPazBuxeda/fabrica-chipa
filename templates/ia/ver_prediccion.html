@@ -1,36 +1,117 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 class="mb-4">Resultado de Predicción</h2>
-
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h4>{{ pred.id_producto.nombre }}</h4>
-        <p><strong>Modelo:</strong> {{ pred.modelo }}</p>
-        <p><strong>Fecha:</strong> {{ pred.fecha_generacion }}</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Informe de Predicción de Demanda</h2>
+        <p class="text-muted mb-0">
+            Resultados de la simulación para <strong>{{ pred.id_producto.nombre }}</strong>.
+        </p>
+    </div>
+    <div>
+        <a href="{% url 'ia_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver al módulo IA
+        </a>
     </div>
 </div>
 
-<h4>Valores Predichos</h4>
+<div class="row">
+    <!-- Resumen de la predicción -->
+    <div class="col-lg-4">
+        <div class="card card-shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-card-checklist"></i> Resumen
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Producto:</strong> {{ pred.id_producto.nombre }}</p>
+                <p class="mb-1"><strong>Modelo:</strong> {{ pred.modelo }}</p>
+                <p class="mb-1"><strong>Horizonte:</strong> {{ pred.horizonte_dias }} días</p>
+                <p class="mb-1"><strong>Fecha de generación:</strong> {{ pred.fecha_generacion|date:"d/m/Y H:i" }}</p>
+                {% if pred.id_sucursal %}
+                    <p class="mb-1">
+                        <strong>Sucursal:</strong> {{ pred.id_sucursal.nombre }}
+                    </p>
+                {% else %}
+                    <p class="mb-1">
+                        <strong>Ámbito:</strong> Global / fábrica
+                    </p>
+                {% endif %}
+                <hr>
+                <p class="mb-0 text-muted">
+                    En esta versión, los valores son simulados a partir de reglas simples
+                    (ej. tendencia lineal + ruido). El objetivo es mostrar el diseño del módulo
+                    y su integración con el resto del sistema.
+                </p>
+            </div>
+        </div>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Fecha</th>
-            <th>Cantidad Predicha</th>
-        </tr>
-    </thead>
+        <!-- Bloque de interpretación simple -->
+        <div class="card card-shadow">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-chat-dots"></i> Interpretación rápida
+                </h5>
+            </div>
+            <div class="card-body">
+                {% with total=0 %}
+                {% endwith %}
+                <p class="text-muted">
+                    A nivel tesis podés explicar acá, en texto, si la demanda esperada es
+                    creciente, estable o decreciente, tomando como referencia los datos
+                    sintetizados en la tabla de la derecha.
+                </p>
+                <ul class="mb-0">
+                    <li>Identificar días con mayor demanda.</li>
+                    <li>Comparar contra la capacidad de producción diaria.</li>
+                    <li>Proponer un plan de producción recomendado (manual).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
 
-    <tbody>
-        {% for d in detalles %}
-        <tr>
-            <td>{{ d.fecha }}</td>
-            <td>{{ d.cantidad_predicha }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+    <!-- Tabla de detalles -->
+    <div class="col-lg-8">
+        <div class="card card-shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-table"></i> Detalle por día
+                </h5>
+                <span class="badge bg-secondary">Datos simulados</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive mb-3">
+                    <table class="table table-striped table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th class="text-end">Cantidad predicha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in detalles %}
+                            <tr>
+                                <td>{{ d.fecha|date:"d/m/Y" }}</td>
+                                <td class="text-end">{{ d.cantidad_predicha|floatformat:2 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2">No hay datos de detalle para esta predicción.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
 
-<a href="/ia/" class="btn btn-secondary mt-3">Volver</a>
+                <p class="text-muted mb-0">
+                    En una versión futura, esta sección podría complementarse con un gráfico de líneas
+                    que muestre la evolución de la demanda, intervalos de confianza, y comparación con
+                    la demanda histórica real.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock %}

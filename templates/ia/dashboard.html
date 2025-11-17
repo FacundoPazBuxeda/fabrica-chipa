@@ -1,23 +1,122 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 class="mb-4">Predicción de Demanda - IA</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Módulo de Predicción de Demanda</h2>
+        <p class="text-muted mb-0">
+            Simulación de pronóstico de demanda para productos seleccionados.
+        </p>
+    </div>
+</div>
 
-<form method="POST">{% csrf_token %}
+<div class="row">
+    <!-- Filtros y generación de informe -->
+    <div class="col-lg-5">
+        <div class="card card-shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-funnel"></i> Filtros de predicción
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
 
-    <div class="mb-3">
-        <label>Producto</label>
-        <select class="form-control" name="producto_id">
-            {% for p in productos %}
-            <option value="{{ p.id }}">{{ p.nombre }}</option>
-            {% endfor %}
-        </select>
+                    <!-- Producto -->
+                    <div class="mb-3">
+                        <label for="id_producto" class="form-label">Producto</label>
+                        <select class="form-control" id="id_producto" name="producto_id" required>
+                            {% for p in productos %}
+                            <option value="{{ p.id }}">{{ p.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Horizonte -->
+                    <div class="mb-3">
+                        <label for="id_horizonte" class="form-label">Horizonte de predicción</label>
+                        <select class="form-control" id="id_horizonte" name="horizonte">
+                            <option value="7" selected>Próximos 7 días</option>
+                            <option value="14">Próximos 14 días</option>
+                            <option value="30">Próximos 30 días</option>
+                        </select>
+                        <small class="text-muted">
+                            Por ahora el backend usa un horizonte fijo, pero la UI queda lista para una segunda etapa.
+                        </small>
+                    </div>
+
+                    <!-- Rango de fechas (decorativo por ahora) -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_desde" class="form-label">Desde (histórico)</label>
+                            <input type="date" id="id_desde" name="fecha_desde" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="id_hasta" class="form-label">Hasta (histórico)</label>
+                            <input type="date" id="id_hasta" name="fecha_hasta" class="form-control">
+                        </div>
+                        <small class="text-muted px-3">
+                            Por ahora estas fechas son solo de UI; en una próxima iteración se conectan al dataset.
+                        </small>
+                    </div>
+
+                    <div class="d-grid mt-3">
+                        <button class="btn btn-primary">
+                            <i class="bi bi-bar-chart-line"></i> Generar informe de predicción
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Panel de estado / ayuda -->
+        <div class="card card-shadow">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Estado del módulo
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    En esta versión MVP, la predicción se genera de forma simulada con un modelo ficticio
+                    (por ejemplo <code>holt_winters</code>), sin entrenamiento real.
+                </p>
+                <ul class="mb-1">
+                    <li>Generación bajo demanda (no programada).</li>
+                    <li>Resultados sintéticos pero consistentes por producto.</li>
+                    <li>Preparado para integrar un modelo real en futuras iteraciones.</li>
+                </ul>
+            </div>
+        </div>
     </div>
 
-    <button class="btn btn-success">
-        <i class="bi bi-robot"></i> Generar Predicción
-    </button>
-
-</form>
+    <!-- Panel de resumen estático / ejemplo visual -->
+    <div class="col-lg-7">
+        <div class="card card-shadow mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up"></i> Vista general (ejemplo)
+                </h5>
+                <span class="badge bg-secondary">MVP · Datos simulados</span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Una vez generada una predicción, se mostrará un informe detallado con la demanda esperada
+                    por día. Aquí podrías incluir en el futuro:
+                </p>
+                <ul>
+                    <li>Gráfico de barras o línea con demanda diaria.</li>
+                    <li>Indicadores de pico de demanda.</li>
+                    <li>Recomendaciones para producción y stock.</li>
+                </ul>
+                <p class="mb-0 text-muted">
+                    Por ahora, al hacer clic en <strong>“Generar informe de predicción”</strong>, serás redirigido
+                    a una página con el detalle de la simulación para el producto seleccionado.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock %}

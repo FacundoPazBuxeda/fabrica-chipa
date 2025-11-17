@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Crear Sucursal</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label>Nombre</label>
+            <input type="text" name="nombre" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Tipo</label>
+            <select name="tipo" class="form-control">
+                <option value="FABRICA">Fábrica</option>
+                <option value="SUCURSAL">Sucursal</option>
+            </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Dirección</label>
+            <input type="text" name="direccion" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Ciudad</label>
+            <input type="text" name="ciudad" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Provincia</label>
+            <input type="text" name="provincia" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label>Código Postal</label>
+            <input type="text" name="codigo_postal" class="form-control">
+        </div>
+    </div>
+
+    <button class="btn btn-primary">Guardar</button>
+    <a href="{% url 'listar_sucursales' %}" class="btn btn-secondary ms-2">Volver</a>
+</form>
+
+{% endblock %}
