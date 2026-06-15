@@ -17,10 +17,6 @@ from utils.voice_parser import parse_voice_command
 
 @login_required
 def ia_dashboard(request):
-    """
-    Muestra el dashboard del módulo IA y permite lanzar
-    una predicción dummy para un producto seleccionado.
-    """
     productos = Producto.objects.filter(activo=True).order_by("nombre")
 
     if request.method == "POST":
@@ -34,7 +30,6 @@ def ia_dashboard(request):
 
         producto = get_object_or_404(Producto, pk=producto_id, activo=True)
 
-        # (Opcional) podrías soportar sucursal_id también
         pred = generar_prediccion_dummy(
             producto=producto,
             horizonte_dias=horizonte_dias,
@@ -45,20 +40,22 @@ def ia_dashboard(request):
             request,
             f"Predicción generada para {producto.nombre} (horizonte {pred.horizonte_dias} días).",
         )
-        return redirect("ver_prediccion", prediccion_id=pred.id_prediccion)
+        return redirect("ver_prediccion", prediccion_id=pred.id)
 
     return render(request, "ia/dashboard.html", {"productos": productos})
 
 
 @login_required
 def ver_prediccion(request, prediccion_id: int):
-    """
-    Muestra el detalle de una predicción específica.
-    """
+    import json as _json
+
     pred = get_object_or_404(PrediccionDemandaIA, pk=prediccion_id)
-    detalles = PrediccionDemandaDetalleIA.objects.filter(
-        id_prediccion=pred
-    ).order_by("fecha")
+    detalles = list(
+        PrediccionDemandaDetalleIA.objects.filter(id_prediccion=pred).order_by("fecha")
+    )
+
+    labels = [d.fecha.strftime("%d/%m") for d in detalles]
+    datos = [float(d.cantidad_predicha) for d in detalles]
 
     return render(
         request,
@@ -66,6 +63,8 @@ def ver_prediccion(request, prediccion_id: int):
         {
             "pred": pred,
             "detalles": detalles,
+            "labels_json": _json.dumps(labels),
+            "datos_json": _json.dumps(datos),
         },
     )
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -10,43 +11,58 @@
 
 <div class="row">
 
-    <!-- Indicadores rápidos -->
+    <!-- Materias Primas -->
     <div class="col-lg-3 col-md-6 mb-4">
-        <div class="card shadow-sm border-start-primary">
+        <div class="card shadow-sm border-start border-primary border-4">
             <div class="card-body">
                 <h6 class="text-uppercase text-muted">Materias Primas</h6>
-                <h3>{{ mp_count|default:'14' }}</h3>
+                <h3>{{ mp_count }}</h3>
                 <p class="text-muted small mb-0">Activas en el sistema</p>
             </div>
         </div>
     </div>
 
+    <!-- Productos -->
     <div class="col-lg-3 col-md-6 mb-4">
-        <div class="card shadow-sm border-start-success">
+        <div class="card shadow-sm border-start border-success border-4">
             <div class="card-body">
                 <h6 class="text-uppercase text-muted">Productos</h6>
-                <h3>{{ productos_count|default:'1' }}</h3>
+                <h3>{{ productos_count }}</h3>
                 <p class="text-muted small mb-0">Habilitados para producir</p>
             </div>
         </div>
     </div>
 
+    <!-- Última Orden -->
     <div class="col-lg-3 col-md-6 mb-4">
-        <div class="card shadow-sm border-start-warning">
+        <div class="card shadow-sm border-start border-warning border-4">
             <div class="card-body">
                 <h6 class="text-uppercase text-muted">Última Orden de Producción</h6>
-                <h3>{{ ult_produccion|default:'30 kg' }}</h3>
-                <p class="text-muted small mb-0">Hace 2 días</p>
+                {% if ultima_op %}
+                    <h3>{{ ultima_op.cantidad_programada }} {{ ultima_op.id_producto.unidad_medida }}</h3>
+                    <p class="text-muted small mb-0">{{ ultima_op.id_producto.nombre }} · {{ ultima_op.fecha_produccion|date:"d/m/Y" }}</p>
+                {% else %}
+                    <h3 class="text-muted">—</h3>
+                    <p class="text-muted small mb-0">Sin órdenes registradas</p>
+                {% endif %}
             </div>
         </div>
     </div>
 
+    <!-- Predicción IA -->
     <div class="col-lg-3 col-md-6 mb-4">
-        <div class="card shadow-sm border-start-info">
+        <div class="card shadow-sm border-start border-info border-4">
             <div class="card-body">
                 <h6 class="text-uppercase text-muted">Predicción IA</h6>
-                <h3>{{ demanda_hoy|default:'325' }}</h3>
-                <p class="text-muted small mb-0">Unidades estimadas para hoy</p>
+                {% if demanda_hoy %}
+                    <h3>{{ demanda_hoy }}</h3>
+                    <p class="text-muted small mb-0">
+                        Unidades estimadas · {{ ultima_pred.id_producto.nombre }}
+                    </p>
+                {% else %}
+                    <h3 class="text-muted">—</h3>
+                    <p class="text-muted small mb-0">Sin predicciones generadas</p>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -54,18 +70,15 @@
 
 <!-- Gráfico + accesos rápidos -->
 <div class="row">
-    <!-- Gráfico -->
+    <!-- Gráfico de producción últimos 7 días -->
     <div class="col-lg-8 mb-4">
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-bar-chart-line"></i> Producción reciente (dummy)</h5>
-                <span class="badge bg-secondary">MVP - Datos simulados</span>
+                <h5 class="mb-0"><i class="bi bi-bar-chart-line"></i> Producción últimos 7 días</h5>
+                <span class="badge bg-secondary">kg producidos por día</span>
             </div>
             <div class="card-body">
                 <canvas id="graficoProduccion" height="100"></canvas>
-                <p class="text-muted small mt-2">
-                    En una versión futura, este gráfico representará la producción real por lote/día.
-                </p>
             </div>
         </div>
     </div>
@@ -77,27 +90,21 @@
                 <h5 class="mb-0"><i class="bi bi-lightning-charge"></i> Acciones rápidas</h5>
             </div>
             <div class="card-body">
-
                 <a href="/materias-primas/" class="btn btn-primary w-100 mb-2">
                     <i class="bi bi-box-seam"></i> Gestionar Materias Primas
                 </a>
-
                 <a href="/productos/" class="btn btn-success w-100 mb-2">
                     <i class="bi bi-basket"></i> Gestionar Productos
                 </a>
-
                 <a href="/produccion/crear/" class="btn btn-warning w-100 mb-2">
                     <i class="bi bi-gear"></i> Nueva Producción
                 </a>
-
                 <a href="/logistica/" class="btn btn-info w-100 mb-2">
                     <i class="bi bi-truck"></i> Logística y Ruteo
                 </a>
-
                 <a href="/ia/" class="btn btn-secondary w-100">
                     <i class="bi bi-robot"></i> Módulo IA
                 </a>
-
             </div>
         </div>
     </div>
@@ -106,29 +113,49 @@
 <!-- Movimientos recientes + Predicciones recientes -->
 <div class="row">
 
-    <!-- Movimientos -->
+    <!-- Movimientos de materias primas -->
     <div class="col-lg-6 mb-4">
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-clock-history"></i> Movimientos recientes</h5>
-                <span class="badge bg-secondary">Dummy</span>
+                <a href="/materias-primas/" class="btn btn-sm btn-outline-secondary">Ver todos</a>
             </div>
             <div class="card-body p-0">
+                {% if movimientos_recientes %}
                 <table class="table table-striped table-hover mb-0">
                     <thead>
                         <tr>
                             <th>Fecha</th>
                             <th>Tipo</th>
                             <th>Detalle</th>
+                            <th class="text-end">Cantidad</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td>15/01</td><td>Ingreso MP</td><td>Harina 0000 - 25 kg</td></tr>
-                        <tr><td>15/01</td><td>Producción</td><td>Chipa Tradicional - 30 kg</td></tr>
-                        <tr><td>14/01</td><td>Egreso</td><td>Chipa Tradicional - 10 kg</td></tr>
-                        <tr><td>13/01</td><td>Ingreso MP</td><td>Queso - 8 kg</td></tr>
+                        {% for mov in movimientos_recientes %}
+                        <tr>
+                            <td class="small">{{ mov.fecha_creacion|date:"d/m H:i" }}</td>
+                            <td>
+                                {% if mov.tipo == 'INGRESO' %}
+                                    <span class="badge bg-success">Ingreso</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Consumo</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ mov.id_materia_prima.nombre }}</td>
+                            <td class="text-end small">
+                                {{ mov.cantidad|floatformat:1 }} {{ mov.id_materia_prima.unidad_medida }}
+                            </td>
+                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-inbox fs-3"></i>
+                    <p class="mt-2 mb-0 small">Sin movimientos registrados aún.</p>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -138,52 +165,80 @@
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-robot"></i> Últimas predicciones IA</h5>
-                <span class="badge bg-secondary">Dummy</span>
+                <a href="/ia/" class="btn btn-sm btn-outline-secondary">Generar nueva</a>
             </div>
             <div class="card-body p-0">
+                {% if predicciones_recientes %}
                 <table class="table table-striped table-hover mb-0">
                     <thead>
                         <tr>
                             <th>Producto</th>
-                            <th>Horizonte</th>
-                            <th>Generado</th>
+                            <th class="text-center">Horizonte</th>
+                            <th>Generada</th>
                         </tr>
                     </thead>
                     <tbody>
+                        {% for p in predicciones_recientes %}
                         <tr>
-                            <td>Chipa Tradicional</td>
-                            <td>7 días</td>
-                            <td>hace 1 hora</td>
+                            <td class="small">
+                                <a href="{% url 'ver_prediccion' p.id %}">{{ p.id_producto.nombre }}</a>
+                            </td>
+                            <td class="text-center small">{{ p.horizonte_dias }} días</td>
+                            <td class="small">{{ p.fecha_generacion|date:"d/m H:i" }}</td>
                         </tr>
-                        <tr>
-                            <td>Chipa Tradicional</td>
-                            <td>14 días</td>
-                            <td>ayer</td>
-                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-graph-up fs-3"></i>
+                    <p class="mt-2 mb-0 small">
+                        Sin predicciones aún.
+                        <a href="/ia/">Generá una ahora.</a>
+                    </p>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
 
 </div>
 
-<!-- JS del gráfico dummy -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- JS del gráfico con datos reales (Chart.js local) -->
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
+const labelsGrafico = {{ labels_grafico|safe }};
+const datosGrafico  = {{ datos_grafico|safe }};
+
 const ctx = document.getElementById('graficoProduccion');
 new Chart(ctx, {
     type: 'line',
     data: {
-        labels: ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],
+        labels: labelsGrafico,
         datasets: [{
             label: "Producción (kg)",
-            data: [25, 30, 28, 32, 30, 20, 15],
+            data: datosGrafico,
             borderWidth: 2,
             borderColor: "rgba(75, 123, 236, .9)",
-            backgroundColor: "rgba(75, 123, 236, .4)",
+            backgroundColor: "rgba(75, 123, 236, .15)",
             tension: .3,
+            fill: true,
+            pointRadius: 4,
+            pointHoverRadius: 6,
         }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: true, position: "top" },
+            tooltip: { mode: "index", intersect: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: { display: true, text: "kg" }
+            }
+        }
     }
 });
 </script>
