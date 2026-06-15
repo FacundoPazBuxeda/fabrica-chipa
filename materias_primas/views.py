@@ -12,8 +12,21 @@ from django.contrib.auth.decorators import login_required
 
 @login_required
 def listar_materias_primas(request):
-    materias = MateriaPrima.objects.filter(activo=True)
-    return render(request, "materias_primas/listar.html", {"materias": materias})
+    q = request.GET.get("q", "").strip()
+    materias_qs = MateriaPrima.objects.filter(activo=True)
+    if q:
+        materias_qs = materias_qs.filter(nombre__icontains=q)
+    materias_qs = materias_qs.order_by("nombre")
+
+    materias_con_stock = [
+        {"mp": m, "stock": obtener_stock_materia_prima(m.id)}
+        for m in materias_qs
+    ]
+
+    return render(request, "materias_primas/listar.html", {
+        "materias_con_stock": materias_con_stock,
+        "q": q,
+    })
 
 
 @login_required
@@ -41,17 +54,23 @@ def ingresar_materia_prima(request, materia_id):
     mp = get_object_or_404(MateriaPrima, pk=materia_id)
 
     if request.method == "POST":
-        cantidad = float(request.POST.get("cantidad"))
-        observaciones = request.POST.get("observaciones")
+        cantidad_raw = request.POST.get("cantidad", "").replace(",", ".")
+        try:
+            cantidad = float(cantidad_raw)
+            if cantidad <= 0:
+                raise ValueError
+        except (ValueError, TypeError):
+            messages.error(request, "La cantidad debe ser un número mayor a cero.")
+            return render(request, "materias_primas/ingresar.html", {"mp": mp})
 
+        observaciones = request.POST.get("observaciones")
         registrar_ingreso_materia_prima(
             materia_id=mp.id,
             cantidad=cantidad,
             usuario=request.user,
             observaciones=observaciones
         )
-
-        messages.success(request, "Ingreso registrado correctamente.")
+        messages.success(request, f"Ingreso de {cantidad} {mp.unidad_medida} registrado correctamente.")
         return redirect("listar_materias_primas")
 
     return render(request, "materias_primas/ingresar.html", {"mp": mp})

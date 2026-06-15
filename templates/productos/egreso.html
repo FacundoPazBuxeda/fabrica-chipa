@@ -18,13 +18,20 @@
     </div>
 
     <div class="mb-3">
-        <label>Lote (opcional)</label>
+        <label>Lote a despachar</label>
         <select class="form-control" name="lote_id">
-            <option value="">-- Seleccionar --</option>
             {% for lote in lotes %}
-            <option value="{{ lote.id }}">{{ lote.codigo_lote }} ({{ lote.cantidad_inicial }})</option>
+            <option value="{{ lote.id }}" {% if forloop.first %}selected{% endif %}>
+                {{ lote.codigo_lote }} · vence {{ lote.fecha_vencimiento|date:"d/m/Y" }}{% if forloop.first %} (vence primero){% endif %}
+            </option>
+            {% empty %}
+            <option value="">Sin lotes disponibles</option>
             {% endfor %}
         </select>
+        <small class="text-muted">
+            <i class="bi bi-info-circle"></i>
+            Política <strong>FEFO</strong>: por defecto se descuenta del lote que vence primero.
+        </small>
     </div>
 
     <div class="mb-3">
