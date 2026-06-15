@@ -1,27 +1,63 @@
-{# templates/partials/voice_recorder.html #}
+<!-- Banner de error de voz (oculto por defecto) -->
+<div id="voice-error-banner"
+     class="alert alert-danger alert-dismissible d-none mt-3"
+     role="alert">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <span id="voice-error-msg"></span>
+  <button type="button"
+          class="btn-close"
+          onclick="ocultarErrorVoz()">
+  </button>
+</div>
+
+<!-- Spinner de transcripción (oculto por defecto) -->
+<div id="voice-loading" class="d-none mt-2">
+  <div class="d-flex align-items-center text-muted small">
+    <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+    Transcribiendo audio, aguardá un momento...
+  </div>
+</div>
+
 <script>
   let mediaRecorder = null;
   let audioChunks = [];
   let isRecording = false;
   let currentTargetInputId = null;
 
+  function mostrarErrorVoz(msg) {
+    const banner = document.getElementById("voice-error-banner");
+    const msgEl  = document.getElementById("voice-error-msg");
+    if (banner && msgEl) {
+      msgEl.textContent = msg;
+      banner.classList.remove("d-none");
+      banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function ocultarErrorVoz() {
+    const banner = document.getElementById("voice-error-banner");
+    if (banner) banner.classList.add("d-none");
+  }
+
+  function mostrarCargandoVoz(visible) {
+    const el = document.getElementById("voice-loading");
+    if (el) el.classList.toggle("d-none", !visible);
+  }
+
   async function startStopRecording(targetInputId) {
     const button = document.getElementById("btnVoice_" + targetInputId);
 
     if (!isRecording) {
-      // Iniciar grabación
+      ocultarErrorVoz();
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-        });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
         mediaRecorder = new MediaRecorder(stream);
         audioChunks = [];
         currentTargetInputId = targetInputId;
 
         mediaRecorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
-            audioChunks.push(event.data);
-          }
+          if (event.data.size > 0) audioChunks.push(event.data);
         };
 
         mediaRecorder.onstop = () => {
@@ -31,62 +67,89 @@
         };
 
         mediaRecorder.start();
-
         isRecording = true;
-        button.classList.remove("btn-outline-secondary");
-        button.classList.add("btn-danger");
-        button.innerHTML = '<i class="bi bi-mic-mute"></i> Grabando...';
+
+        if (button) {
+          button.classList.remove("btn-outline-secondary");
+          button.classList.add("btn-danger");
+          button.innerHTML = '<i class="bi bi-mic-mute"></i> Grabando...';
+        }
       } catch (err) {
         console.error(err);
-        alert("No se pudo acceder al micrófono.");
+        mostrarErrorVoz(
+          "No se pudo acceder al micrófono. Verificá que el navegador tenga permiso."
+        );
       }
     } else {
-      // Detener grabación
-      mediaRecorder.stop();
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
       isRecording = false;
-      button.classList.remove("btn-danger");
-      button.classList.add("btn-outline-secondary");
-      button.innerHTML = '<i class="bi bi-mic"></i> Voz';
+
+      if (button) {
+        button.classList.remove("btn-danger");
+        button.classList.add("btn-outline-secondary");
+        button.innerHTML = '<i class="bi bi-mic"></i> Voz';
+      }
+
+      mostrarCargandoVoz(true);
     }
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      for (const cookie of document.cookie.split(";")) {
+        const c = cookie.trim();
+        if (c.startsWith(name + "=")) {
+          cookieValue = decodeURIComponent(c.slice(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
   }
 
   function enviarAudioAlServidor(audioBlob, targetInputId) {
     const formData = new FormData();
     formData.append("audio", audioBlob, "audio.webm");
 
-    fetch("/ia/stt/", {
+    fetch("{% url 'transcribir_audio' %}", {
       method: "POST",
       body: formData,
+      headers: { "X-CSRFToken": getCookie("csrftoken") || "" },
     })
-      .then((resp) => resp.json())
+      .then((resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return resp.json();
+      })
       .then((data) => {
+        mostrarCargandoVoz(false);
         if (data.error) {
-          alert("Error al transcribir: " + data.error);
+          mostrarErrorVoz("No se pudo transcribir: " + data.error);
           return;
         }
         procesarRespuestaSTT(data, targetInputId);
       })
       .catch((err) => {
+        mostrarCargandoVoz(false);
         console.error(err);
-        alert("Ocurrió un error al enviar el audio.");
+        mostrarErrorVoz(
+          "Error de conexión al enviar el audio. Verificá la red e intentá de nuevo."
+        );
       });
   }
 
   function procesarRespuestaSTT(data, targetInputId) {
-    const texto = data.texto || "";
+    const texto    = data.texto || "";
     const cantidad = data.cantidad;
-    const unidad = data.unidad;
+    const unidad   = data.unidad;
     const producto = data.producto;
 
-    const inputTarget = document.getElementById(targetInputId);
-
-    const inputCantidad = document.querySelector(
-      '[data-voice-role="cantidad"]'
-    );
-    const inputUnidad = document.querySelector('[data-voice-role="unidad"]');
-    const inputProducto = document.querySelector(
-      '[data-voice-role="producto"]'
-    );
+    const inputTarget   = document.getElementById(targetInputId);
+    const inputCantidad = document.querySelector('[data-voice-role="cantidad"]');
+    const inputUnidad   = document.querySelector('[data-voice-role="unidad"]');
+    const inputProducto = document.querySelector('[data-voice-role="producto"]');
 
     let seUsoEstructurado = false;
 
@@ -94,34 +157,24 @@
       inputCantidad.value = cantidad;
       seUsoEstructurado = true;
     }
-
     if (unidad && inputUnidad) {
       inputUnidad.value = unidad;
       seUsoEstructurado = true;
     }
-
     if (producto && inputProducto) {
       inputProducto.value = producto;
       seUsoEstructurado = true;
     }
 
     if (!seUsoEstructurado && inputTarget) {
-      if (inputTarget.value) {
-        inputTarget.value = (inputTarget.value + " " + texto).trim();
-      } else {
-        inputTarget.value = texto;
-      }
+      inputTarget.value = inputTarget.value
+        ? (inputTarget.value + " " + texto).trim()
+        : texto;
     }
 
-    // 🔊 Notificar al resto de la app que se parseó un comando de voz
     document.dispatchEvent(
       new CustomEvent("voiceCommandParsed", {
-        detail: {
-          texto: texto,
-          cantidad: cantidad,
-          unidad: unidad,
-          producto: producto,
-        },
+        detail: { texto, cantidad, unidad, producto },
       })
     );
   }

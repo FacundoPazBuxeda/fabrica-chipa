@@ -1,5 +1,3 @@
-# utils/voice_parser.py
-
 import re
 from typing import Optional, Dict
 
@@ -20,6 +18,8 @@ STOPWORDS = [
     "agregar", "agrego", "agregué",
     "sumar", "sumo", "sumé",
     "registrar", "registro", "registré",
+    "producir", "producción", "produciré", "produje", "producimos",
+    "hacer", "hago", "hice",
     "de", "del", "la", "el", "los", "las",
     "materia", "prima", "materias", "primas",
     "producto", "productos",
@@ -56,14 +56,27 @@ NUMEROS_PALABRAS = {
 }
 
 
+def _normalizar_texto(texto: str) -> str:
+    """
+    Minúsculas + quitar signos de puntuación básicos, pero
+    dejando números y letras.
+    """
+    t = texto.lower()
+    # Reemplazar comas/puntos sueltos por espacio
+    t = re.sub(r"[,\.;:]", " ", t)
+    # Normalizar espacios
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
 def _extraer_cantidad(texto: str) -> Optional[float]:
     if not texto:
         return None
 
-    t = texto.lower()
+    t = _normalizar_texto(texto)
 
-    # 1) Buscar número explícito: "10", "10.5", "10,5"
-    match = re.search(r"\b(\d+([.,]\d+)?)\b", t)
+    # 1) Buscar número explícito: "10", "10.5"
+    match = re.search(r"\b(\d+(?:[.,]\d+)?)\b", t)
     if match:
         valor = match.group(1).replace(",", ".")
         try:
@@ -84,37 +97,49 @@ def _extraer_unidad(texto: str) -> Optional[str]:
     if not texto:
         return None
 
-    t = texto.lower()
+    t = _normalizar_texto(texto)
+
     for u in UNIDADES:
-        if f" {u} " in f" {t} ":
+        # Usamos regex con límites de palabra para evitar falsos positivos
+        patron = r"\b" + re.escape(u) + r"\b"
+        if re.search(patron, t):
             return u
     return None
 
 
-def _limpiar_producto(texto: str, cantidad: Optional[float], unidad: Optional[str]) -> str:
+def _limpiar_producto(
+    texto: str,
+    cantidad: Optional[float],
+    unidad: Optional[str]
+) -> str:
     if not texto:
         return ""
 
-    t = texto.lower()
+    t = _normalizar_texto(texto)
 
-    # Quitar número si estaba en dígitos
+    # Quitar cantidad si estaba como número
     if cantidad is not None:
-        # quito tanto la versión con punto como sin
+        # Probamos entero y decimal
         entero = int(cantidad)
-        t = t.replace(str(entero), " ")
-        t = t.replace(str(cantidad), " ")
+        patrones_num = {str(entero)}
+        # si la cantidad tenía decimales, agregamos también la variante con punto
+        if cantidad != entero:
+            patrones_num.add(str(cantidad).replace(",", "."))
+        for num in patrones_num:
+            t = re.sub(rf"\b{re.escape(num)}\b", " ", t)
 
     # Quitar unidad si la hay
     if unidad:
-        t = t.replace(unidad, " ")
+        t = re.sub(rf"\b{re.escape(unidad)}\b", " ", t)
 
     # Quitar stopwords
-    for sw in STOPWORDS:
-        t = t.replace(f" {sw} ", " ")
-        if t.startswith(sw + " "):
-            t = t[len(sw) + 1 :]
+    palabras = t.split()
+    palabras_filtradas = [
+        p for p in palabras if p not in STOPWORDS
+    ]
+    t = " ".join(palabras_filtradas)
 
-    # Normalizar espacios
+    # Normalizar espacios otra vez
     t = re.sub(r"\s+", " ", t).strip()
 
     return t
