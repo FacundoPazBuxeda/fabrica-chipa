@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.contrib.messages import constants as message_constants
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 CREDENTIALS_PATH = BASE_DIR / "credenciales" / "fabrica-chipa-stt-31c285048c55.json"
@@ -46,6 +48,7 @@ INSTALLED_APPS = [
     'produccion',
     'materias_primas',
     'rest_framework',
+    'sucursales',
 ]
 
 MIDDLEWARE = [
@@ -120,9 +123,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-ar'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Argentina/Buenos_Aires'
 
 USE_I18N = True
 
@@ -133,9 +136,18 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
+
+# Mapeo de niveles de mensajes de Django a clases de alerta de Bootstrap.
+# Sin esto, messages.error() emite el tag "error" y Bootstrap (que usa
+# "alert-danger") no lo estiliza: la alerta de error se ve sin color.
+MESSAGE_TAGS = {
+    message_constants.ERROR: 'danger',
+}
 
 
 # Default primary key field type

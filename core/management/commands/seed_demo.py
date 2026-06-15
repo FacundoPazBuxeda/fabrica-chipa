@@ -1,0 +1,258 @@
+"""
+python manage.py seed_demo
+
+Carga datos de ejemplo para la demo del TFG.
+Idempotente: si los datos ya existen, no los duplica.
+Usa --reset para borrar y recrear todo desde cero.
+"""
+
+from django.core.management.base import BaseCommand
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.utils import timezone
+from datetime import date, timedelta
+import random
+
+
+class Command(BaseCommand):
+    help = "Carga datos de demo para el MVP Fábrica de Chipá"
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Borra los datos existentes antes de cargar los de demo",
+        )
+
+    def handle(self, *args, **options):
+        if options["reset"]:
+            self._reset()
+
+        with transaction.atomic():
+            usuario = self._crear_usuario()
+            sucursales = self._crear_sucursales()
+            materias = self._crear_materias_primas(usuario)
+            producto = self._crear_producto()
+            self._crear_receta(producto, materias)
+            self._crear_orden_produccion(producto, usuario)
+            self._crear_predicciones(producto)
+
+        self.stdout.write(self.style.SUCCESS("\n[OK] Seed de demo cargado exitosamente."))
+        self.stdout.write("   Usuario: admin  |  Contraseña: admin123")
+        self.stdout.write("   Accedé en: http://127.0.0.1:8000/\n")
+
+    # ------------------------------------------------------------------ #
+
+    def _reset(self):
+        from materias_primas.models import MovimientoMateriaPrima, MateriaPrima
+        from productos.models import MovimientoProducto, Producto
+        from produccion.models import Lote, OrdenProduccion, Receta, RecetaItem
+        from ia.models import PrediccionDemandaDetalleIA, PrediccionDemandaIA, DemandaHistoricaIA
+        from core.models import Sucursal
+
+        self.stdout.write("  Borrando datos existentes...")
+        PrediccionDemandaDetalleIA.objects.all().delete()
+        PrediccionDemandaIA.objects.all().delete()
+        DemandaHistoricaIA.objects.all().delete()
+        MovimientoProducto.objects.all().delete()
+        Lote.objects.all().delete()
+        OrdenProduccion.objects.all().delete()
+        RecetaItem.objects.all().delete()
+        Receta.objects.all().delete()
+        MovimientoMateriaPrima.objects.all().delete()
+        MateriaPrima.objects.all().delete()
+        Producto.objects.all().delete()
+        Sucursal.objects.all().delete()
+
+    def _crear_usuario(self):
+        user, created = User.objects.get_or_create(
+            username="admin",
+            defaults={"is_staff": True, "is_superuser": True, "email": "admin@fabrica.com"},
+        )
+        if created:
+            user.set_password("admin123")
+            user.save()
+            self.stdout.write("  [+] Usuario admin creado")
+        else:
+            self.stdout.write("  [=] Usuario admin ya existe")
+        return user
+
+    def _crear_sucursales(self):
+        from core.models import Sucursal
+
+        datos = [
+            {
+                "nombre": "Fábrica Central",
+                "tipo": Sucursal.Tipo.FABRICA,
+                "direccion": "Av. Independencia 1500",
+                "ciudad": "Posadas",
+                "provincia": "Misiones",
+                "codigo_postal": "3300",
+                "latitud": -27.3671,
+                "longitud": -55.8961,
+            },
+            {
+                "nombre": "Sucursal Centro",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "San Martín 850",
+                "ciudad": "Posadas",
+                "provincia": "Misiones",
+                "codigo_postal": "3300",
+                "latitud": -27.3621,
+                "longitud": -55.9001,
+            },
+            {
+                "nombre": "Sucursal Norte",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "Ruta 12 km 4",
+                "ciudad": "Garupá",
+                "provincia": "Misiones",
+                "codigo_postal": "3304",
+                "latitud": -27.4800,
+                "longitud": -55.8300,
+            },
+        ]
+
+        sucursales = []
+        for d in datos:
+            obj, created = Sucursal.objects.get_or_create(nombre=d["nombre"], defaults=d)
+            sucursales.append(obj)
+            estado = "creada" if created else "ya existe"
+            self.stdout.write(f"  [S] Sucursal '{obj.nombre}' {estado}")
+        return sucursales
+
+    def _crear_materias_primas(self, usuario):
+        from materias_primas.models import MateriaPrima
+        from materias_primas.services import registrar_ingreso_materia_prima
+
+        datos = [
+            {"nombre": "Harina de Mandioca", "unidad_medida": "kg", "stock_minimo": 20, "stock_inicial": 150},
+            {"nombre": "Queso Paraguay",      "unidad_medida": "kg", "stock_minimo": 10, "stock_inicial": 60},
+            {"nombre": "Huevos",              "unidad_medida": "unidad", "stock_minimo": 24, "stock_inicial": 120},
+            {"nombre": "Leche",               "unidad_medida": "litro", "stock_minimo": 5, "stock_inicial": 30},
+            {"nombre": "Sal",                 "unidad_medida": "kg", "stock_minimo": 2, "stock_inicial": 15},
+            {"nombre": "Manteca",             "unidad_medida": "kg", "stock_minimo": 5, "stock_inicial": 25},
+        ]
+
+        materias = {}
+        for d in datos:
+            stock_inicial = d.pop("stock_inicial")
+            obj, created = MateriaPrima.objects.get_or_create(nombre=d["nombre"], defaults=d)
+            materias[obj.nombre] = obj
+
+            if created:
+                registrar_ingreso_materia_prima(
+                    materia_id=obj.id,
+                    cantidad=stock_inicial,
+                    usuario=usuario,
+                    observaciones="Stock inicial — cargado por seed_demo",
+                )
+                self.stdout.write(f"  [MP] MP '{obj.nombre}' creada (stock: {stock_inicial} {obj.unidad_medida})")
+            else:
+                self.stdout.write(f"  [MP] MP '{obj.nombre}' ya existe")
+        return materias
+
+    def _crear_producto(self):
+        from productos.models import Producto
+
+        producto, created = Producto.objects.get_or_create(
+            nombre="Chipa Tradicional",
+            defaults={
+                "descripcion": "Chipa de almidón de mandioca con queso Paraguay",
+                "unidad_medida": "kg",
+                "shelf_life_dias": 3,
+                "activo": True,
+            },
+        )
+        estado = "creado" if created else "ya existe"
+        self.stdout.write(f"  [PT] Producto 'Chipa Tradicional' {estado}")
+        return producto
+
+    def _crear_receta(self, producto, materias):
+        from produccion.models import Receta, RecetaItem
+
+        receta, created = Receta.objects.get_or_create(
+            id_producto=producto,
+            defaults={"nombre": "Receta Chipa Tradicional", "es_activa": True},
+        )
+        if not created:
+            self.stdout.write("  [REC] Receta ya existe")
+            return receta
+
+        # BOM: cantidades por kg de producto terminado
+        items = [
+            ("Harina de Mandioca", 0.55, "kg"),
+            ("Queso Paraguay",     0.20, "kg"),
+            ("Huevos",             0.10, "unidad"),
+            ("Leche",              0.08, "litro"),
+            ("Sal",                0.02, "kg"),
+            ("Manteca",            0.05, "kg"),
+        ]
+
+        for nombre_mp, cantidad, unidad in items:
+            mp = materias.get(nombre_mp)
+            if mp:
+                RecetaItem.objects.get_or_create(
+                    id_receta=receta,
+                    id_materia_prima=mp,
+                    defaults={
+                        "cantidad_por_unidad_producto": cantidad,
+                        "unidad_medida": unidad,
+                    },
+                )
+
+        self.stdout.write("  [REC] Receta Chipa Tradicional creada con 6 ingredientes")
+        return receta
+
+    def _crear_orden_produccion(self, producto, usuario):
+        from produccion.models import OrdenProduccion
+        from produccion.services import confirmar_produccion
+
+        # Creamos 3 órdenes históricas (ya confirmadas) y 1 pendiente
+        ordenes_hist = [
+            {"cantidad": 30, "dias_atras": 7},
+            {"cantidad": 25, "dias_atras": 4},
+            {"cantidad": 35, "dias_atras": 1},
+        ]
+
+        for h in ordenes_hist:
+            fecha = date.today() - timedelta(days=h["dias_atras"])
+            op, created = OrdenProduccion.objects.get_or_create(
+                id_producto=producto,
+                fecha_produccion=fecha,
+                cantidad_programada=h["cantidad"],
+                defaults={"id_usuario_creador": usuario},
+            )
+            if created and op.cantidad_producida is None:
+                try:
+                    lote = confirmar_produccion(op.id, usuario)
+                    self.stdout.write(
+                        f"  [OP]  OP #{op.id} ({h['cantidad']} kg, hace {h['dias_atras']} dias) -> {lote.codigo_lote}"
+                    )
+                except Exception as e:
+                    self.stdout.write(self.style.WARNING(f"  [!]  No se pudo confirmar OP: {e}"))
+
+        # Una orden pendiente para demostrar el flujo en vivo
+        op_pendiente, created = OrdenProduccion.objects.get_or_create(
+            id_producto=producto,
+            fecha_produccion=date.today(),
+            cantidad_programada=20,
+            defaults={"id_usuario_creador": usuario, "cantidad_producida": None},
+        )
+        if created:
+            self.stdout.write("  [PEND] Orden pendiente de hoy creada (lista para confirmar en la demo)")
+        else:
+            self.stdout.write("  [PEND] Orden pendiente ya existe")
+
+    def _crear_predicciones(self, producto):
+        from ia.services import generar_prediccion_dummy
+
+        # Solo crear si no hay predicciones
+        from ia.models import PrediccionDemandaIA
+        if PrediccionDemandaIA.objects.filter(id_producto=producto).exists():
+            self.stdout.write("  [IA] Predicciones ya existen")
+            return
+
+        for horizonte in [7, 14]:
+            pred = generar_prediccion_dummy(producto=producto, horizonte_dias=horizonte)
+            self.stdout.write(f"  [IA] Predicción de {horizonte} días generada (id={pred.id})")

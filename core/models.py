@@ -1,7 +1,18 @@
 from django.db import models
 
 class Sucursal(models.Model):
+
+    class Tipo(models.TextChoices):
+        FABRICA = "FAB", "Fábrica"
+        SUCURSAL = "SUC", "Sucursal"
+
     nombre = models.CharField(max_length=150)
+    tipo = models.CharField(
+        max_length=38,
+        choices=Tipo.choices,
+        default=Tipo.SUCURSAL
+    )
+
     direccion = models.CharField(max_length=200, blank=True, null=True)
     ciudad = models.CharField(max_length=100, blank=True, null=True)
     provincia = models.CharField(max_length=100, blank=True, null=True)

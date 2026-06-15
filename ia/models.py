@@ -13,6 +13,15 @@ class DemandaHistoricaIA(models.Model):
 
 class PrediccionDemandaIA(models.Model):
     id_producto = models.ForeignKey('productos.Producto', on_delete=models.CASCADE)
+
+    # NUEVO: sucursal opcional (para poder filtrar por fábrica/sucursal en el futuro)
+    id_sucursal = models.ForeignKey(
+        'core.Sucursal',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='predicciones_ia'
+    )
     
     modelo = models.CharField(max_length=100)
     fecha_generacion = models.DateTimeField(auto_now_add=True)

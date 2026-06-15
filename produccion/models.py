@@ -42,7 +42,7 @@ class RecetaItem(models.Model):
 
 
 class Lote(models.Model):
-    codigo_lote = models.CharField(max_length=100)
+    codigo_lote = models.CharField(max_length=100, unique=True)
     id_producto = models.ForeignKey('productos.Producto', on_delete=models.CASCADE)
     id_orden_produccion = models.ForeignKey(OrdenProduccion, on_delete=models.CASCADE)
 
@@ -56,3 +56,4 @@ class Lote(models.Model):
 
     def __str__(self):
         return f"Lote {self.codigo_lote} - {self.id_producto.nombre}"
+
