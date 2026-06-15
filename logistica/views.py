@@ -53,6 +53,8 @@ def generar_ruta(request):
 
     url_final = base_url + destinos
 
-    messages.success(request, f"Ruta generada. Destino: {descripcion or '—'}")
+    return render(request, "logistica/ruta_generada.html", {
+    "link": url_final,
+    "descripcion": descripcion
+})
 
-    return redirect(url_final)

@@ -5,11 +5,18 @@
 
 <div class="card shadow-sm">
     <div class="card-body">
+        
+        {% if descripcion %}
         <p><strong>Descripción del envío:</strong></p>
         <p>{{ descripcion }}</p>
+        {% endif %}
 
         <a href="{{ link }}" target="_blank" class="btn btn-primary mt-3">
             <i class="bi bi-geo"></i> Abrir en Google Maps
+        </a>
+
+        <a href="{% url 'logistica_form' %}" class="btn btn-secondary mt-3 ms-2">
+            Volver
         </a>
     </div>
 </div>

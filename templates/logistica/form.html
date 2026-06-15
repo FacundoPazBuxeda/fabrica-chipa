@@ -3,7 +3,8 @@
 
 <h2 class="mb-4">Logística / Generar Ruta</h2>
 
-<form method="POST">{% csrf_token %}
+<form method="POST" action="{% url 'generar_ruta' %}">
+    {% csrf_token %}
 
     <div class="row">
         <div class="col-md-4">
