@@ -84,52 +84,82 @@ class Command(BaseCommand):
             {
                 "nombre": "Fábrica Central",
                 "tipo": Sucursal.Tipo.FABRICA,
-                "direccion": "Av. Independencia 1500",
-                "ciudad": "Posadas",
-                "provincia": "Misiones",
-                "codigo_postal": "3300",
-                "latitud": -27.3671,
-                "longitud": -55.8961,
+                "direccion": "Av. Belgrano (Sur) 1240",
+                "ciudad": "Santiago del Estero",
+                "provincia": "Santiago del Estero",
+                "codigo_postal": "4200",
+                "latitud": -27.7920,
+                "longitud": -64.2580,
             },
             {
                 "nombre": "Sucursal Centro",
                 "tipo": Sucursal.Tipo.SUCURSAL,
-                "direccion": "San Martín 850",
-                "ciudad": "Posadas",
-                "provincia": "Misiones",
-                "codigo_postal": "3300",
-                "latitud": -27.3621,
-                "longitud": -55.9001,
+                "direccion": "Independencia 350",
+                "ciudad": "Santiago del Estero",
+                "provincia": "Santiago del Estero",
+                "codigo_postal": "4200",
+                "latitud": -27.7955,
+                "longitud": -64.2620,
             },
             {
                 "nombre": "Sucursal Norte",
                 "tipo": Sucursal.Tipo.SUCURSAL,
-                "direccion": "Ruta 12 km 4",
-                "ciudad": "Garupá",
-                "provincia": "Misiones",
-                "codigo_postal": "3304",
-                "latitud": -27.4800,
-                "longitud": -55.8300,
+                "direccion": "Av. Roca (Norte) 720",
+                "ciudad": "Santiago del Estero",
+                "provincia": "Santiago del Estero",
+                "codigo_postal": "4200",
+                "latitud": -27.7820,
+                "longitud": -64.2595,
             },
             {
-                "nombre": "Sucursal Villa Cabello",
+                "nombre": "Sucursal Parque Aguirre",
                 "tipo": Sucursal.Tipo.SUCURSAL,
-                "direccion": "Av. Cabred 2300",
-                "ciudad": "Posadas",
-                "provincia": "Misiones",
-                "codigo_postal": "3300",
-                "latitud": -27.3989,
-                "longitud": -55.9472,
+                "direccion": "Av. Costanera 1500",
+                "ciudad": "Santiago del Estero",
+                "provincia": "Santiago del Estero",
+                "codigo_postal": "4200",
+                "latitud": -27.7880,
+                "longitud": -64.2520,
             },
             {
-                "nombre": "Sucursal Candelaria",
+                "nombre": "Sucursal La Banda",
                 "tipo": Sucursal.Tipo.SUCURSAL,
-                "direccion": "Av. San Martín 500",
-                "ciudad": "Candelaria",
-                "provincia": "Misiones",
-                "codigo_postal": "3326",
-                "latitud": -27.4628,
-                "longitud": -55.7439,
+                "direccion": "Av. Besares 450",
+                "ciudad": "La Banda",
+                "provincia": "Santiago del Estero",
+                "codigo_postal": "4300",
+                "latitud": -27.7345,
+                "longitud": -64.2430,
+            },
+            {
+                "nombre": "Sucursal Tucumán Centro",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "San Martín 650",
+                "ciudad": "San Miguel de Tucumán",
+                "provincia": "Tucumán",
+                "codigo_postal": "4000",
+                "latitud": -26.8245,
+                "longitud": -65.2030,
+            },
+            {
+                "nombre": "Sucursal Tucumán Norte",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "Av. Mate de Luna 1820",
+                "ciudad": "San Miguel de Tucumán",
+                "provincia": "Tucumán",
+                "codigo_postal": "4000",
+                "latitud": -26.8150,
+                "longitud": -65.2280,
+            },
+            {
+                "nombre": "Sucursal Salta",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "España 480",
+                "ciudad": "Salta",
+                "provincia": "Salta",
+                "codigo_postal": "4400",
+                "latitud": -24.7880,
+                "longitud": -65.4120,
             },
         ]
 
@@ -265,7 +295,7 @@ class Command(BaseCommand):
             self.stdout.write("  [PEND] Orden pendiente ya existe")
 
     def _crear_predicciones(self, producto):
-        from ia.services import generar_prediccion_dummy
+        from ia.services import generar_prediccion
 
         # Solo crear si no hay predicciones
         from ia.models import PrediccionDemandaIA
@@ -274,5 +304,5 @@ class Command(BaseCommand):
             return
 
         for horizonte in [7, 14]:
-            pred = generar_prediccion_dummy(producto=producto, horizonte_dias=horizonte)
+            pred = generar_prediccion(producto=producto, horizonte_dias=horizonte)
             self.stdout.write(f"  [IA] Predicción de {horizonte} días generada (id={pred.id})")
