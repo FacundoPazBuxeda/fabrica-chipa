@@ -111,6 +111,26 @@ class Command(BaseCommand):
                 "latitud": -27.4800,
                 "longitud": -55.8300,
             },
+            {
+                "nombre": "Sucursal Villa Cabello",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "Av. Cabred 2300",
+                "ciudad": "Posadas",
+                "provincia": "Misiones",
+                "codigo_postal": "3300",
+                "latitud": -27.3989,
+                "longitud": -55.9472,
+            },
+            {
+                "nombre": "Sucursal Candelaria",
+                "tipo": Sucursal.Tipo.SUCURSAL,
+                "direccion": "Av. San Martín 500",
+                "ciudad": "Candelaria",
+                "provincia": "Misiones",
+                "codigo_postal": "3326",
+                "latitud": -27.4628,
+                "longitud": -55.7439,
+            },
         ]
 
         sucursales = []

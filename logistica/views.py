@@ -5,56 +5,84 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 
 from core.models import Sucursal
+from logistica.services import optimizar_recorrido
 
 
 @login_required
 def logistica_form(request):
     """
-    Muestra el formulario para elegir hasta 3 sucursales
-    y escribir qué se está llevando.
+    Formulario para elegir las sucursales a visitar (en cualquier orden).
+    El punto de partida es la fábrica.
     """
-    sucursales = Sucursal.objects.filter(activo=True)
-
+    fabrica = Sucursal.objects.filter(activo=True, tipo=Sucursal.Tipo.FABRICA).first()
+    sucursales = (
+        Sucursal.objects
+        .filter(activo=True, tipo=Sucursal.Tipo.SUCURSAL)
+        .order_by("nombre")
+    )
     return render(request, "logistica/form.html", {
-        "sucursales": sucursales
+        "fabrica": fabrica,
+        "sucursales": sucursales,
     })
 
 
 @login_required
 def generar_ruta(request):
     """
-    Genera un link de Google Maps con el trazado.
+    Calcula el mejor orden de visita (TSP exacto por fuerza bruta, distancia
+    Haversine) y genera el link de Google Maps con la ruta ya ordenada.
     """
     if request.method != "POST":
         return redirect("logistica_form")
 
-    # Sucursales seleccionadas
-    s1 = request.POST.get("sucursal1")
-    s2 = request.POST.get("sucursal2")
-    s3 = request.POST.get("sucursal3")
-    descripcion = request.POST.get("descripcion")
+    seleccionadas = [s for s in request.POST.getlist("sucursales") if s]
+    descripcion = request.POST.get("descripcion", "").strip()
+    volver = request.POST.get("volver_origen") == "on"
 
-    sucursales_ids = [s1, s2, s3]
-    sucursales_ids = [s for s in sucursales_ids if s not in [None, "", "0"]]
-
-    if not sucursales_ids:
+    if not seleccionadas:
         messages.error(request, "Debe seleccionar al menos una sucursal.")
         return redirect("logistica_form")
 
-    # Obtener direcciones reales
-    direcciones = []
-    for sid in sucursales_ids:
-        suc = Sucursal.objects.get(pk=sid)
-        direcciones.append(f"{suc.direccion}, {suc.ciudad}, {suc.provincia}")
+    fabrica = Sucursal.objects.filter(activo=True, tipo=Sucursal.Tipo.FABRICA).first()
+    paradas = list(Sucursal.objects.filter(pk__in=seleccionadas, activo=True))
 
-    # Generar URL de Google Maps (simplificada)
-    base_url = "https://www.google.com/maps/dir/"
-    destinos = "/".join([d.replace(" ", "+") for d in direcciones])
+    # Origen: la fábrica si existe; si no, la primera parada seleccionada.
+    origen = fabrica or paradas[0]
+    paradas = [p for p in paradas if p.pk != origen.pk]
 
-    url_final = base_url + destinos
+    if not paradas:
+        messages.error(request, "Seleccioná al menos una sucursal distinta de la fábrica.")
+        return redirect("logistica_form")
+
+    resultado = optimizar_recorrido(origen, paradas, volver_al_origen=volver)
+
+    # Secuencia completa de puntos (origen primero; y de nuevo al final si es ida y vuelta)
+    secuencia = [origen] + resultado["orden"]
+    if volver:
+        secuencia = secuencia + [origen]
 
     return render(request, "logistica/ruta_generada.html", {
-    "link": url_final,
-    "descripcion": descripcion
-})
+        "descripcion": descripcion,
+        "secuencia": secuencia,
+        "distancia_km": resultado["distancia_km"],
+        "optimizado": resultado["optimizado"],
+        "volver": volver,
+        "link": _construir_url_maps(secuencia),
+    })
 
+
+def _construir_url_maps(secuencia):
+    """
+    Arma una URL de Google Maps Directions con los puntos en orden.
+    Usa coordenadas si están disponibles; si no, cae a la dirección de texto.
+    """
+    puntos = []
+    for suc in secuencia:
+        if suc.latitud is not None and suc.longitud is not None:
+            puntos.append(f"{suc.latitud},{suc.longitud}")
+        else:
+            partes = [p for p in [suc.direccion, suc.ciudad, suc.provincia] if p]
+            puntos.append(", ".join(partes) if partes else suc.nombre)
+
+    destinos = "/".join(p.replace(" ", "+") for p in puntos)
+    return "https://www.google.com/maps/dir/" + destinos

@@ -1,50 +1,62 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 class="mb-4">Logística / Generar Ruta</h2>
+<h2 class="mb-4">Logística · Planificar ruta de reparto</h2>
 
-<form method="POST" action="{% url 'generar_ruta' %}">
-    {% csrf_token %}
-
-    <div class="row">
-        <div class="col-md-4">
-            <label>Sucursal 1</label>
-            <select name="sucursal1" class="form-control">
-                <option value="">—</option>
-                {% for s in sucursales %}
-                <option value="{{ s.id }}">{{ s.nombre }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="col-md-4">
-            <label>Sucursal 2</label>
-            <select name="sucursal2" class="form-control">
-                <option value="">—</option>
-                {% for s in sucursales %}
-                <option value="{{ s.id }}">{{ s.nombre }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="col-md-4">
-            <label>Sucursal 3</label>
-            <select name="sucursal3" class="form-control">
-                <option value="">—</option>
-                {% for s in sucursales %}
-                <option value="{{ s.id }}">{{ s.nombre }}</option>
-                {% endfor %}
-            </select>
-        </div>
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-truck"></i> Elegí las sucursales a visitar</h5>
     </div>
+    <div class="card-body">
+        <form method="POST" action="{% url 'generar_ruta' %}">
+            {% csrf_token %}
 
-    <div class="mt-3 mb-3">
-        <label>Qué se transporta</label>
-        <input type="text" name="descripcion" class="form-control" placeholder="Ej: 10 bolsas de chipá">
+            {% if fabrica %}
+            <p class="text-muted mb-3">
+                <i class="bi bi-geo-alt-fill"></i>
+                Punto de partida: <strong>{{ fabrica.nombre }}</strong>
+                ({{ fabrica.ciudad }}). El sistema calcula el mejor orden de visita;
+                no importa en qué orden las marques.
+            </p>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Sucursales:</label>
+                {% for s in sucursales %}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="sucursales"
+                           value="{{ s.id }}" id="suc{{ s.id }}">
+                    <label class="form-check-label" for="suc{{ s.id }}">
+                        {{ s.nombre }}
+                        <span class="text-muted small">· {{ s.direccion }}, {{ s.ciudad }}</span>
+                        {% if not s.latitud or not s.longitud %}
+                        <span class="badge bg-warning text-dark ms-1">sin coordenadas</span>
+                        {% endif %}
+                    </label>
+                </div>
+                {% empty %}
+                <p class="text-muted mb-0">No hay sucursales cargadas.</p>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Qué se transporta (opcional)</label>
+                <input type="text" name="descripcion" class="form-control"
+                       placeholder="Ej: 10 bolsas de chipá">
+            </div>
+
+            <div class="form-check mb-4">
+                <input class="form-check-input" type="checkbox" name="volver_origen" id="volver_origen">
+                <label class="form-check-label" for="volver_origen">
+                    Volver a la fábrica al final (ruta de ida y vuelta)
+                </label>
+            </div>
+
+            <button class="btn btn-primary">
+                <i class="bi bi-signpost-split"></i> Calcular mejor ruta
+            </button>
+        </form>
     </div>
-
-    <button class="btn btn-primary mt-3">Generar Ruta</button>
-
-</form>
+</div>
 
 {% endblock %}
