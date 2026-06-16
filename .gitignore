@@ -31,3 +31,6 @@ Thumbs.db
 
 # Railway configs
 .env
+
+# Herramienta de tunel para la demo (no versionar el binario)
+cloudflared.exe
