@@ -53,6 +53,10 @@
                         </td>
 
                         <td class="text-end">
+                            <a href="{% url 'ver_receta' p.id %}"
+                               class="btn btn-sm btn-outline-info" title="Ver/definir receta">
+                                <i class="bi bi-card-list"></i> Receta
+                            </a>
                             <a href="/productos/egreso/{{ p.id }}/"
                                class="btn btn-sm btn-outline-success" title="Registrar egreso">
                                 <i class="bi bi-box-arrow-right"></i> Egreso

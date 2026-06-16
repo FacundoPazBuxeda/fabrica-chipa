@@ -107,11 +107,14 @@
                 {% else %}
                 <div class="p-4 text-center text-danger">
                     <i class="bi bi-x-circle fs-3"></i>
-                    <p class="mt-2 mb-0">
+                    <p class="mt-2 mb-2">
                         <strong>Sin receta activa.</strong>
                         El sistema no podrá confirmar esta orden hasta que se cargue una receta
                         para <em>{{ op.id_producto.nombre }}</em>.
                     </p>
+                    <a href="{% url 'editar_receta' op.id_producto.id %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-pencil"></i> Definir receta
+                    </a>
                 </div>
                 {% endif %}
             </div>

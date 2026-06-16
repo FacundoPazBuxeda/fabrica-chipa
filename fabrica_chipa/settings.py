@@ -29,7 +29,13 @@ SECRET_KEY = 'django-insecure-k0zlu8ixu0(%4o)ns4@8gq24@cu2%5%6m=9%*kjopohzjn0fq7
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Para la demo en LAN (acceso desde el celular en la misma red / hotspot).
+# Con DEBUG=True y '*' alcanza; revertir a [] si se quiere endurecer.
+ALLOWED_HOSTS = ['*']
+
+# Necesario para que los formularios (login, ingresos) funcionen cuando se accede
+# a traves del tunel HTTPS de cloudflared (TLS terminado fuera de Django).
+CSRF_TRUSTED_ORIGINS = ['https://*.trycloudflare.com']
 
 
 # Application definition
