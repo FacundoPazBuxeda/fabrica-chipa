@@ -4,6 +4,7 @@ from produccion.models import OrdenProduccion, Receta, Lote
 from produccion.services import confirmar_produccion
 from django.contrib.auth.decorators import login_required
 from decimal import Decimal, InvalidOperation
+from datetime import date
 
 @login_required
 def listar_ordenes(request):
@@ -24,10 +25,11 @@ def crear_orden_produccion(request):
     if request.method == "POST":
         prod_id = request.POST.get("producto_id")
         cantidad_raw = request.POST.get("cantidad")
-        fecha = request.POST.get("fecha")
+        # Si la fecha queda en blanco, se usa la fecha de hoy.
+        fecha = request.POST.get("fecha") or date.today()
 
-        if not prod_id or not cantidad_raw or not fecha:
-            messages.error(request, "Debe completar producto, cantidad y fecha.")
+        if not prod_id or not cantidad_raw:
+            messages.error(request, "Debe completar producto y cantidad.")
             return redirect("crear_orden_produccion")
 
         try:
@@ -46,7 +48,10 @@ def crear_orden_produccion(request):
         messages.success(request, "Orden creada correctamente.")
         return redirect("listar_ordenes")
 
-    return render(request, "produccion/crear_op.html", {"productos": productos})
+    return render(request, "produccion/crear_op.html", {
+        "productos": productos,
+        "hoy": date.today(),
+    })
 
 
 
