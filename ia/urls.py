@@ -10,4 +10,7 @@ urlpatterns = [
 
     # Endpoint para Speech-to-Text (usado por JS)
     path('stt/', views.transcribir_audio, name='transcribir_audio'),
+
+    # Parseo del texto reconocido por la Web Speech API del navegador
+    path('parse-voz/', views.parsear_voz, name='parsear_voz'),
 ]

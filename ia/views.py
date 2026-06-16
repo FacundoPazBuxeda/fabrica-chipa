@@ -10,8 +10,8 @@ from google.cloud import speech_v1p1beta1 as speech
 
 from core.models import Sucursal
 from productos.models import Producto
-from ia.models import PrediccionDemandaIA, PrediccionDemandaDetalleIA
-from ia.services import generar_prediccion_dummy
+from ia.models import PrediccionDemandaIA, PrediccionDemandaDetalleIA, DemandaHistoricaIA
+from ia.services import generar_prediccion
 from utils.voice_parser import parse_voice_command
 
 
@@ -30,7 +30,7 @@ def ia_dashboard(request):
 
         producto = get_object_or_404(Producto, pk=producto_id, activo=True)
 
-        pred = generar_prediccion_dummy(
+        pred = generar_prediccion(
             producto=producto,
             horizonte_dias=horizonte_dias,
             sucursal=None,  # por ahora global
@@ -54,7 +54,30 @@ def ver_prediccion(request, prediccion_id: int):
         PrediccionDemandaDetalleIA.objects.filter(id_prediccion=pred).order_by("fecha")
     )
 
-    labels = [d.fecha.strftime("%d/%m") for d in detalles]
+    # Historia reciente (ultimas 3 semanas) para superponer en el grafico
+    historia = list(
+        DemandaHistoricaIA.objects
+        .filter(id_producto=pred.id_producto)
+        .order_by("-fecha")[:21]
+    )
+    historia.reverse()  # orden cronologico
+
+    labels = (
+        [h.fecha.strftime("%d/%m") for h in historia]
+        + [d.fecha.strftime("%d/%m") for d in detalles]
+    )
+    # Serie historica: valores reales y luego null en el tramo de pronostico
+    serie_hist = [float(h.cantidad) for h in historia] + [None] * len(detalles)
+    # Serie de pronostico: arranca desde el ultimo punto real para que la linea conecte
+    if historia:
+        serie_pred = (
+            [None] * (len(historia) - 1)
+            + [float(historia[-1].cantidad)]
+            + [float(d.cantidad_predicha) for d in detalles]
+        )
+    else:
+        serie_pred = [float(d.cantidad_predicha) for d in detalles]
+
     datos = [float(d.cantidad_predicha) for d in detalles]
 
     return render(
@@ -64,7 +87,11 @@ def ver_prediccion(request, prediccion_id: int):
             "pred": pred,
             "detalles": detalles,
             "labels_json": _json.dumps(labels),
-            "datos_json": _json.dumps(datos),
+            "hist_json": _json.dumps(serie_hist),
+            "pred_json": _json.dumps(serie_pred),
+            "minimo": round(min(datos)) if datos else 0,
+            "maximo": round(max(datos)) if datos else 0,
+            "promedio": round(sum(datos) / len(datos)) if datos else 0,
         },
     )
 
@@ -153,3 +180,26 @@ def transcribir_audio(request):
 
     except Exception as e:
         return JsonResponse({"error": str(e)}, status=500)
+
+
+@login_required
+def parsear_voz(request):
+    """
+    Recibe el texto que transcribe la Web Speech API del navegador y lo
+    interpreta (cantidad / unidad / producto) con utils.voice_parser.
+    No usa servicios externos: el reconocimiento ocurre en el navegador.
+    """
+    if request.method != "POST":
+        return JsonResponse({"error": "Método no permitido"}, status=405)
+
+    texto = (request.POST.get("texto") or "").strip()
+    if not texto:
+        return JsonResponse({"error": "No se recibió texto"}, status=400)
+
+    parsed = parse_voice_command(texto)
+    return JsonResponse({
+        "texto": texto,
+        "cantidad": parsed.get("cantidad"),
+        "unidad": parsed.get("unidad"),
+        "producto": parsed.get("producto"),
+    })

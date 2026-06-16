@@ -10,18 +10,20 @@
   </button>
 </div>
 
-<!-- Spinner de transcripción (oculto por defecto) -->
+<!-- Indicador de procesamiento (oculto por defecto) -->
 <div id="voice-loading" class="d-none mt-2">
   <div class="d-flex align-items-center text-muted small">
     <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
-    Transcribiendo audio, aguardá un momento...
+    Procesando comando de voz...
   </div>
 </div>
 
 <script>
-  let mediaRecorder = null;
-  let audioChunks = [];
-  let isRecording = false;
+  // Reconocimiento de voz en el navegador (Web Speech API).
+  // No envía audio al servidor: el navegador transcribe y solo se manda el
+  // texto a /ia/parse-voz/ para extraer cantidad/unidad/producto.
+  let recognition = null;
+  let isListening = false;
   let currentTargetInputId = null;
 
   function mostrarErrorVoz(msg) {
@@ -44,55 +46,80 @@
     if (el) el.classList.toggle("d-none", !visible);
   }
 
-  async function startStopRecording(targetInputId) {
+  function _getSpeechRecognition() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function startStopRecording(targetInputId) {
     const button = document.getElementById("btnVoice_" + targetInputId);
 
-    if (!isRecording) {
-      ocultarErrorVoz();
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Si ya está escuchando, frenar (toggle).
+    if (isListening && recognition) {
+      recognition.stop();
+      return;
+    }
 
-        mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-        currentTargetInputId = targetInputId;
+    const SpeechRecognition = _getSpeechRecognition();
+    if (!SpeechRecognition) {
+      mostrarErrorVoz(
+        "Tu navegador no soporta reconocimiento de voz. Probá con Google Chrome."
+      );
+      return;
+    }
 
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data.size > 0) audioChunks.push(event.data);
-        };
+    ocultarErrorVoz();
+    currentTargetInputId = targetInputId;
 
-        mediaRecorder.onstop = () => {
-          const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
-          enviarAudioAlServidor(audioBlob, currentTargetInputId);
-          stream.getTracks().forEach((track) => track.stop());
-        };
+    recognition = new SpeechRecognition();
+    recognition.lang = "es-AR";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
 
-        mediaRecorder.start();
-        isRecording = true;
-
-        if (button) {
-          button.classList.remove("btn-outline-secondary");
-          button.classList.add("btn-danger");
-          button.innerHTML = '<i class="bi bi-mic-mute"></i> Grabando...';
-        }
-      } catch (err) {
-        console.error(err);
-        mostrarErrorVoz(
-          "No se pudo acceder al micrófono. Verificá que el navegador tenga permiso."
-        );
+    recognition.onstart = () => {
+      isListening = true;
+      if (button) {
+        button.classList.remove("btn-outline-secondary");
+        button.classList.add("btn-danger");
+        button.innerHTML = '<i class="bi bi-mic-mute"></i> Escuchando...';
       }
-    } else {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-      }
-      isRecording = false;
+    };
 
+    recognition.onresult = (event) => {
+      const texto = (event.results[0][0].transcript || "").trim();
+      if (texto) {
+        enviarTextoAlServidor(texto, currentTargetInputId);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      let msg = "No se pudo reconocer la voz. Intentá de nuevo.";
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        msg = "Permiso de micrófono denegado. Habilitalo en el navegador e intentá de nuevo.";
+      } else if (event.error === "no-speech") {
+        msg = "No se detectó voz. Acercá el micrófono y volvé a intentar.";
+      } else if (event.error === "network") {
+        msg = "Error de red en el reconocimiento de voz. Verificá la conexión.";
+      } else if (event.error === "audio-capture") {
+        msg = "No se detectó un micrófono en el dispositivo.";
+      }
+      mostrarErrorVoz(msg);
+    };
+
+    recognition.onend = () => {
+      isListening = false;
       if (button) {
         button.classList.remove("btn-danger");
         button.classList.add("btn-outline-secondary");
         button.innerHTML = '<i class="bi bi-mic"></i> Voz';
       }
+    };
 
-      mostrarCargandoVoz(true);
+    try {
+      recognition.start();
+    } catch (err) {
+      console.error(err);
+      mostrarErrorVoz("No se pudo iniciar el reconocimiento de voz.");
     }
   }
 
@@ -110,23 +137,22 @@
     return cookieValue;
   }
 
-  function enviarAudioAlServidor(audioBlob, targetInputId) {
-    const formData = new FormData();
-    formData.append("audio", audioBlob, "audio.webm");
+  function enviarTextoAlServidor(texto, targetInputId) {
+    mostrarCargandoVoz(true);
 
-    fetch("{% url 'transcribir_audio' %}", {
+    const formData = new FormData();
+    formData.append("texto", texto);
+
+    fetch("{% url 'parsear_voz' %}", {
       method: "POST",
       body: formData,
       headers: { "X-CSRFToken": getCookie("csrftoken") || "" },
     })
-      .then((resp) => {
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        return resp.json();
-      })
-      .then((data) => {
+      .then((resp) => resp.json().then((data) => ({ ok: resp.ok, data })))
+      .then(({ ok, data }) => {
         mostrarCargandoVoz(false);
-        if (data.error) {
-          mostrarErrorVoz("No se pudo transcribir: " + data.error);
+        if (!ok || data.error) {
+          mostrarErrorVoz("No se pudo interpretar el comando: " + (data.error || "error del servidor"));
           return;
         }
         procesarRespuestaSTT(data, targetInputId);
@@ -134,9 +160,7 @@
       .catch((err) => {
         mostrarCargandoVoz(false);
         console.error(err);
-        mostrarErrorVoz(
-          "Error de conexión al enviar el audio. Verificá la red e intentá de nuevo."
-        );
+        mostrarErrorVoz("Error al interpretar el comando. Intentá de nuevo.");
       });
   }
 

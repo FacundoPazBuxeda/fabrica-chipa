@@ -132,10 +132,11 @@ def _limpiar_producto(
     if unidad:
         t = re.sub(rf"\b{re.escape(unidad)}\b", " ", t)
 
-    # Quitar stopwords
+    # Quitar stopwords y numeros escritos en palabra (ej: "cinco", "dos")
     palabras = t.split()
     palabras_filtradas = [
-        p for p in palabras if p not in STOPWORDS
+        p for p in palabras
+        if p not in STOPWORDS and p not in NUMEROS_PALABRAS
     ]
     t = " ".join(palabras_filtradas)
 

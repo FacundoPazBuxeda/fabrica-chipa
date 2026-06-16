@@ -5,7 +5,7 @@
     <div>
         <h2 class="mb-1">Módulo de Predicción de Demanda</h2>
         <p class="text-muted mb-0">
-            Simulación de pronóstico de demanda para productos seleccionados.
+            Pronóstico de demanda con Holt-Winters para el producto seleccionado.
         </p>
     </div>
 </div>
@@ -42,7 +42,7 @@
                             <option value="30">Próximos 30 días</option>
                         </select>
                         <small class="text-muted">
-                            Por ahora el backend usa un horizonte fijo, pero la UI queda lista para una segunda etapa.
+                            El horizonte define cuántos días hacia adelante se pronostican.
                         </small>
                     </div>
 
@@ -79,13 +79,14 @@
             </div>
             <div class="card-body">
                 <p class="mb-2">
-                    En esta versión MVP, la predicción se genera de forma simulada con un modelo ficticio
-                    (por ejemplo <code>holt_winters</code>), sin entrenamiento real.
+                    La demanda se pronostica con <strong>Holt-Winters</strong> (suavizado
+                    exponencial triple, con estacionalidad semanal) ajustado sobre una serie
+                    histórica <strong>sintética</strong> por producto.
                 </p>
                 <ul class="mb-1">
-                    <li>Generación bajo demanda (no programada).</li>
-                    <li>Resultados sintéticos pero consistentes por producto.</li>
-                    <li>Preparado para integrar un modelo real en futuras iteraciones.</li>
+                    <li>Modelo real; datos sintéticos (la fábrica aún no tiene histórico cargado).</li>
+                    <li>Serie reproducible por producto (semilla fija) → resultados consistentes.</li>
+                    <li>Captura tendencia y estacionalidad semanal (picos de fin de semana).</li>
                 </ul>
             </div>
         </div>

@@ -6,7 +6,7 @@
     <div>
         <h2 class="mb-1">Informe de Predicción de Demanda</h2>
         <p class="text-muted mb-0">
-            Simulación Holt-Winters para <strong>{{ pred.id_producto.nombre }}</strong>
+            Pronóstico Holt-Winters para <strong>{{ pred.id_producto.nombre }}</strong>
             · Horizonte {{ pred.horizonte_dias }} días
         </p>
     </div>
@@ -18,7 +18,7 @@
 <!-- Gráfico principal -->
 <div class="card shadow-sm mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0"><i class="bi bi-graph-up"></i> Demanda predicha por día</h5>
+        <h5 class="mb-0"><i class="bi bi-graph-up"></i> Histórico + pronóstico de demanda</h5>
         <span class="badge bg-secondary">Modelo: {{ pred.modelo }}</span>
     </div>
     <div class="card-body">
@@ -48,15 +48,13 @@
 
                 {% if detalles %}
                 <hr>
-                {% with detalles|first as primero %}{% with detalles|last as ultimo %}
-                <p class="mb-1">
-                    <strong>Mín. predicho:</strong>
-                    {% for d in detalles %}{% if forloop.first %}{{ d.cantidad_predicha|floatformat:0 }}{% endif %}{% endfor %}
-                </p>
-                {% endwith %}{% endwith %}
+                <p class="mb-1"><strong>Mín. / Máx.:</strong> {{ minimo }} / {{ maximo }} unidades</p>
+                <p class="mb-1"><strong>Promedio diario:</strong> {{ promedio }} unidades</p>
+                <p class="mb-1"><strong>Ajuste:</strong></p>
+                <p class="text-muted small mb-2">{{ pred.fuente_datos }}</p>
                 <p class="mb-0 text-muted small">
-                    Datos sintéticos basados en tendencia + variación aleatoria.
-                    Objetivo: validar el flujo de integración IA → informes.
+                    Holt-Winters ajustado sobre una serie histórica sintética
+                    (tendencia + estacionalidad semanal). Datos sintéticos, modelo real.
                 </p>
                 {% endif %}
             </div>
@@ -112,7 +110,7 @@
                                 <td style="width:30%">
                                     <div class="progress" style="height:8px;">
                                         <div class="progress-bar bg-primary"
-                                             style="width:{% widthratio d.cantidad_predicha 150 100 %}%">
+                                             style="width:{% widthratio d.cantidad_predicha maximo 100 %}%">
                                         </div>
                                     </div>
                                 </td>
@@ -135,36 +133,51 @@
 <!-- Chart.js (local) -->
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
-const labels = {{ labels_json|safe }};
-const datos  = {{ datos_json|safe }};
+const labels   = {{ labels_json|safe }};
+const histData = {{ hist_json|safe }};
+const predData = {{ pred_json|safe }};
 
 const ctx = document.getElementById('graficoPrediccion');
 new Chart(ctx, {
     type: 'line',
     data: {
         labels: labels,
-        datasets: [{
-            label: 'Demanda predicha (unidades)',
-            data: datos,
-            borderColor: 'rgba(46, 139, 131, 0.9)',
-            backgroundColor: 'rgba(46, 139, 131, 0.15)',
-            borderWidth: 2,
-            tension: 0.35,
-            fill: true,
-            pointRadius: 5,
-            pointHoverRadius: 7,
-            pointBackgroundColor: 'rgba(46, 139, 131, 1)',
-        }]
+        datasets: [
+            {
+                label: 'Histórico (sintético)',
+                data: histData,
+                borderColor: 'rgba(110, 110, 110, 0.9)',
+                backgroundColor: 'rgba(110, 110, 110, 0.08)',
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 2,
+                fill: true,
+            },
+            {
+                label: 'Pronóstico Holt-Winters',
+                data: predData,
+                borderColor: 'rgba(46, 139, 131, 1)',
+                backgroundColor: 'rgba(46, 139, 131, 0.15)',
+                borderWidth: 2,
+                borderDash: [6, 4],
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 7,
+                pointBackgroundColor: 'rgba(46, 139, 131, 1)',
+                fill: true,
+            }
+        ]
     },
     options: {
         responsive: true,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
             legend: { display: true, position: 'top' },
             tooltip: {
-                mode: 'index',
-                intersect: false,
                 callbacks: {
-                    label: ctx => ` ${ctx.parsed.y.toFixed(0)} unidades`
+                    label: c => (c.parsed.y != null)
+                        ? ` ${c.dataset.label}: ${c.parsed.y.toFixed(0)} u.`
+                        : ''
                 }
             }
         },
