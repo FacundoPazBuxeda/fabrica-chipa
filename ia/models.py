@@ -28,6 +28,11 @@ class PrediccionDemandaIA(models.Model):
     horizonte_dias = models.IntegerField(default=7)
     fuente_datos = models.CharField(max_length=100)
 
+    # Backtesting metrics (rolling origin, same horizon as the forecast).
+    mape_modelo = models.FloatField(null=True, blank=True)
+    mape_baseline = models.FloatField(null=True, blank=True)
+    backtest_folds = models.PositiveSmallIntegerField(null=True, blank=True)
+
     def __str__(self):
         return f"Predicción {self.modelo} - {self.id_producto.nombre}"
 

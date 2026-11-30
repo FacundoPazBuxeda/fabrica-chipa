@@ -52,8 +52,26 @@
                 <p class="mb-1"><strong>Promedio diario:</strong> {{ promedio }} unidades</p>
                 <p class="mb-1"><strong>Ajuste:</strong></p>
                 <p class="text-muted small mb-2">{{ pred.fuente_datos }}</p>
+                {% if pred.mape_modelo is not None %}
+                <hr>
+                <p class="mb-1"><strong>Error en backtesting (MAPE):</strong></p>
+                <table class="table table-sm mb-2">
+                    <tr>
+                        <td>Holt-Winters</td>
+                        <td class="text-end"><strong>{{ pred.mape_modelo|floatformat:1 }}%</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Baseline (misma semana anterior)</td>
+                        <td class="text-end">{{ pred.mape_baseline|floatformat:1 }}%</td>
+                    </tr>
+                </table>
+                <p class="text-muted small mb-2">
+                    {{ pred.backtest_folds }} ventanas de {{ pred.horizonte_dias }} días (rolling origin):
+                    el modelo se entrena con los datos anteriores a cada corte y se evalúa en los días siguientes.
+                </p>
+                {% endif %}
                 <p class="mb-0 text-muted small">
-                    Holt-Winters ajustado sobre una serie histórica sintética
+                    Holt-Winters (statsmodels) ajustado sobre una serie histórica sintética
                     (tendencia + estacionalidad semanal). Datos sintéticos, modelo real.
                 </p>
                 {% endif %}
