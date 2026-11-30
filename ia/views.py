@@ -1,5 +1,7 @@
 # ia/views.py
 
+import logging
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,7 +14,9 @@ from core.models import Sucursal
 from productos.models import Producto
 from ia.models import PrediccionDemandaIA, PrediccionDemandaDetalleIA, DemandaHistoricaIA
 from ia.services import generar_prediccion
-from utils.voice_parser import parse_voice_command
+from utils.voice_llm import interpret_voice_command
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -166,20 +170,22 @@ def transcribir_audio(request):
         if not texto:
             return JsonResponse({"error": "No se reconoció ningún texto"}, status=200)
 
-        # Parseo de comando de voz
-        parsed = parse_voice_command(texto)
+        parsed = interpret_voice_command(texto, _voice_catalog())
 
         return JsonResponse(
             {
                 "texto": texto,
+                "accion": parsed.get("accion"),
                 "cantidad": parsed.get("cantidad"),
                 "unidad": parsed.get("unidad"),
                 "producto": parsed.get("producto"),
+                "fuente": parsed.get("fuente"),
             }
         )
 
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Speech-to-Text transcription failed")
+        return JsonResponse({"error": "No se pudo transcribir el audio."}, status=500)
 
 
 @login_required
@@ -196,10 +202,21 @@ def parsear_voz(request):
     if not texto:
         return JsonResponse({"error": "No se recibió texto"}, status=400)
 
-    parsed = parse_voice_command(texto)
+    parsed = interpret_voice_command(texto, _voice_catalog())
     return JsonResponse({
         "texto": texto,
+        "accion": parsed.get("accion"),
         "cantidad": parsed.get("cantidad"),
         "unidad": parsed.get("unidad"),
         "producto": parsed.get("producto"),
+        "fuente": parsed.get("fuente"),
     })
+
+
+def _voice_catalog():
+    """Names the voice extractor may map a spoken product to."""
+    from materias_primas.models import MateriaPrima
+
+    return list(Producto.objects.filter(activo=True).values_list("nombre", flat=True)) + list(
+        MateriaPrima.objects.filter(activo=True).values_list("nombre", flat=True)
+    )

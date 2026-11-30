@@ -198,7 +198,7 @@
 
     document.dispatchEvent(
       new CustomEvent("voiceCommandParsed", {
-        detail: { texto, cantidad, unidad, producto },
+        detail: { texto, cantidad, unidad, producto, accion: data.accion, fuente: data.fuente },
       })
     );
   }
