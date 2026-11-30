@@ -10,14 +10,12 @@ If no password is configured, a random one is generated and printed once.
 """
 
 import secrets
+from datetime import date, timedelta
 
 import environ
-from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.utils import timezone
-from datetime import date, timedelta
-import random
 
 
 class Command(BaseCommand):
@@ -36,7 +34,7 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             usuario = self._crear_usuario()
-            sucursales = self._crear_sucursales()
+            self._crear_sucursales()
             materias = self._crear_materias_primas(usuario)
             producto = self._crear_producto()
             self._crear_receta(producto, materias)
@@ -49,11 +47,11 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------ #
 
     def _reset(self):
-        from materias_primas.models import MovimientoMateriaPrima, MateriaPrima
-        from productos.models import MovimientoProducto, Producto
-        from produccion.models import Lote, OrdenProduccion, Receta, RecetaItem
-        from ia.models import PrediccionDemandaDetalleIA, PrediccionDemandaIA, DemandaHistoricaIA
         from core.models import Sucursal
+        from ia.models import DemandaHistoricaIA, PrediccionDemandaDetalleIA, PrediccionDemandaIA
+        from materias_primas.models import MateriaPrima, MovimientoMateriaPrima
+        from produccion.models import Lote, OrdenProduccion, Receta, RecetaItem
+        from productos.models import MovimientoProducto, Producto
 
         self.stdout.write("  Borrando datos existentes...")
         PrediccionDemandaDetalleIA.objects.all().delete()
@@ -308,10 +306,9 @@ class Command(BaseCommand):
             self.stdout.write("  [PEND] Orden pendiente ya existe")
 
     def _crear_predicciones(self, producto):
-        from ia.services import generar_prediccion
-
         # Solo crear si no hay predicciones
         from ia.models import PrediccionDemandaIA
+        from ia.services import generar_prediccion
         if PrediccionDemandaIA.objects.filter(id_producto=producto).exists():
             self.stdout.write("  [IA] Predicciones ya existen")
             return

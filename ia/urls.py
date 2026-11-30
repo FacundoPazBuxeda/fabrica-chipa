@@ -1,6 +1,7 @@
 # ia/urls.py
 
 from django.urls import path
+
 from ia import views
 
 urlpatterns = [

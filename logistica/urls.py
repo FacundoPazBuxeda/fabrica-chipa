@@ -1,6 +1,7 @@
 # logistica/urls.py
 
 from django.urls import path
+
 from logistica import views
 
 urlpatterns = [

@@ -1,7 +1,8 @@
 from django.db import transaction
 from django.db.models import Sum
-from productos.models import Producto, MovimientoProducto
+
 from produccion.models import Lote
+from productos.models import MovimientoProducto, Producto
 
 
 def obtener_stock_producto(producto_id):

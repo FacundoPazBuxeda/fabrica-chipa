@@ -1,10 +1,10 @@
 # core/api_urls.py
 
-from django.urls import path, include
-from rest_framework import routers
+from django.urls import include, path
+from rest_framework import routers, viewsets
+
 from core.models import Sucursal
 from core.serializers import SucursalSerializer
-from rest_framework import viewsets
 
 
 class SucursalViewSet(viewsets.ModelViewSet):

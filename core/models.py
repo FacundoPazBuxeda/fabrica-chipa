@@ -1,5 +1,6 @@
 from django.db import models
 
+
 class Sucursal(models.Model):
 
     class Tipo(models.TextChoices):

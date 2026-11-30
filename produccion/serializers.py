@@ -1,10 +1,6 @@
 from rest_framework import serializers
-from produccion.models import (
-    OrdenProduccion,
-    Receta,
-    RecetaItem,
-    Lote
-)
+
+from produccion.models import Lote, OrdenProduccion, Receta, RecetaItem
 
 
 class OrdenProduccionSerializer(serializers.ModelSerializer):

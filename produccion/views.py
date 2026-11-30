@@ -1,13 +1,16 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib import messages
-from django.db import transaction
-from produccion.models import OrdenProduccion, Receta, RecetaItem, Lote
-from produccion.services import confirmar_produccion
-from materias_primas.models import MateriaPrima
-from productos.models import Producto
-from django.contrib.auth.decorators import login_required
-from decimal import Decimal, InvalidOperation
 from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+
+from materias_primas.models import MateriaPrima
+from produccion.models import OrdenProduccion, Receta, RecetaItem
+from produccion.services import confirmar_produccion
+from productos.models import Producto
+
 
 @login_required
 def listar_ordenes(request):

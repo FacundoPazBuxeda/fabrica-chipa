@@ -3,14 +3,14 @@
 import json
 from datetime import date, timedelta
 
-from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.shortcuts import render
 
+from ia.models import PrediccionDemandaDetalleIA, PrediccionDemandaIA
 from materias_primas.models import MateriaPrima, MovimientoMateriaPrima
-from productos.models import Producto, MovimientoProducto
 from produccion.models import OrdenProduccion
-from ia.models import PrediccionDemandaIA, PrediccionDemandaDetalleIA
+from productos.models import MovimientoProducto, Producto
 
 
 @login_required

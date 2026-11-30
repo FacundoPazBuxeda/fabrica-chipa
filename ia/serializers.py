@@ -1,9 +1,6 @@
 from rest_framework import serializers
-from ia.models import (
-    DemandaHistoricaIA,
-    PrediccionDemandaIA,
-    PrediccionDemandaDetalleIA
-)
+
+from ia.models import DemandaHistoricaIA, PrediccionDemandaDetalleIA, PrediccionDemandaIA
 
 
 class DemandaHistoricaIASerializer(serializers.ModelSerializer):

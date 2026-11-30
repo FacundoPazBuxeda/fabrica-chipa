@@ -5,8 +5,6 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
-from core.models import Sucursal
-from productos.models import Producto
 from ia.forecasting import (
     SEASONAL_PERIOD,
     backtest,
@@ -14,9 +12,9 @@ from ia.forecasting import (
     seasonal_naive_forecast,
 )
 from ia.models import (
-    PrediccionDemandaIA,
-    PrediccionDemandaDetalleIA,
     DemandaHistoricaIA,
+    PrediccionDemandaDetalleIA,
+    PrediccionDemandaIA,
 )
 
 HIST_DIAS = 90        # días de historia sintética por producto

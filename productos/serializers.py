@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from productos.models import Producto, MovimientoProducto
+
+from productos.models import MovimientoProducto, Producto
 
 
 class ProductoSerializer(serializers.ModelSerializer):
