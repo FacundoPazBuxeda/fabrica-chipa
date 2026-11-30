@@ -1,0 +1,95 @@
+{
+  "rules": {
+    "cases": 40,
+    "field_accuracy": {
+      "accion": 0.95,
+      "producto": 0.925,
+      "cantidad": 0.975,
+      "unidad": 1.0
+    },
+    "exact_match": 0.875,
+    "seconds": 0.0,
+    "errors": [
+      {
+        "id": 9,
+        "texto": "llegaron dos bolsas de harina de mandioca",
+        "esperado": {
+          "accion": "ingreso",
+          "producto": "Harina de Mandioca",
+          "cantidad": 2,
+          "unidad": "bolsa"
+        },
+        "obtenido": {
+          "accion": null,
+          "producto": "Harina de Mandioca",
+          "cantidad": 2.0,
+          "unidad": "bolsa"
+        }
+      },
+      {
+        "id": 11,
+        "texto": "se vencieron tres kilos de queso",
+        "esperado": {
+          "accion": "egreso",
+          "producto": "Queso Paraguay",
+          "cantidad": 3,
+          "unidad": "kg"
+        },
+        "obtenido": {
+          "accion": "egreso",
+          "producto": null,
+          "cantidad": 3.0,
+          "unidad": "kg"
+        }
+      },
+      {
+        "id": 14,
+        "texto": "hicimos 25 kilos de chipa",
+        "esperado": {
+          "accion": "produccion",
+          "producto": "Chipa Tradicional",
+          "cantidad": 25,
+          "unidad": "kg"
+        },
+        "obtenido": {
+          "accion": null,
+          "producto": null,
+          "cantidad": 25.0,
+          "unidad": "kg"
+        }
+      },
+      {
+        "id": 28,
+        "texto": "entraron dos kilos y medio de manteca",
+        "esperado": {
+          "accion": "ingreso",
+          "producto": "Manteca",
+          "cantidad": 2.5,
+          "unidad": "kg"
+        },
+        "obtenido": {
+          "accion": "ingreso",
+          "producto": "Manteca",
+          "cantidad": 2.0,
+          "unidad": "kg"
+        }
+      },
+      {
+        "id": 37,
+        "texto": "baja de cuatro kilos de queso por vencimiento",
+        "esperado": {
+          "accion": "egreso",
+          "producto": "Queso Paraguay",
+          "cantidad": 4,
+          "unidad": "kg"
+        },
+        "obtenido": {
+          "accion": "egreso",
+          "producto": null,
+          "cantidad": 4.0,
+          "unidad": "kg"
+        }
+      }
+    ]
+  }
+}
