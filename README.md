@@ -1,196 +1,188 @@
-# Sistema de Gestión de Producción y Stock con IA (MVP)
-### Trabajo Final de Grado — Prototipo Funcional
+# Fábrica de Chipá — production & inventory system with voice input and demand forecasting
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Django-5.0-092E20?logo=django&logoColor=white" alt="Django" />
-  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white" alt="MySQL" />
-  <img src="https://img.shields.io/badge/Google_Cloud-Speech_to_Text-4285F4?logo=googlecloud&logoColor=white" alt="Google Cloud" />
-</p>
+A Django app for a small chipá (Paraguayan/Argentine cheese bread) factory: raw materials, recipes, production
+orders, finished-goods lots, branches and delivery routes, plus three applied-ML features:
 
-<p align="center">
-  <strong>MVP con módulos de Gestión, Logística y Reconocimiento de Voz profesionalizados para el TFG.</strong><br>
-  Este repositorio contiene el prototipo funcional evaluable por los docentes.
-</p>
+- **Voice data entry.** Operators dictate commands such as *"descontá 250 gramos de sal"*. The transcript is turned
+  into a structured command (action, product, quantity, unit) by an **LLM with structured outputs**, with a
+  **rule-based parser as fallback**. Both are measured on a labelled evaluation set.
+- **Demand forecasting.** Holt-Winters (statsmodels) on daily demand, with **rolling-origin backtesting** and MAPE
+  compared against a seasonal-naive baseline, shown next to every forecast.
+- **Delivery routing.** Exhaustive search over stop orders (fine for a handful of branches) with Haversine
+  distances, exported as a Google Maps route.
 
----
+It started as my BSc thesis prototype (Artificial Intelligence & Robotics, Universidad Siglo 21) and was later
+cleaned up for this portfolio. **All data is synthetic**; this is not a production deployment.
 
-## 📌 Descripción General
+![Dashboard](docs/screenshots/dashboard.png)
 
-Este proyecto implementa un sistema de gestión de stock, producción y logística, potenciado con módulos de Inteligencia Artificial diseñados para validar la viabilidad técnica en una PYME alimenticia:
+## Architecture
 
-* 🎤 **Control por voz:** Integración con **Google Speech-to-Text** para carga de datos "manos libres".
-* 📈 **Predicción de demanda:** Módulo de análisis basado en **Holt-Winters / SARIMA** (sobre datos sintéticos).
-* 🚚 **Logística:** Asistente de ruteo con generación de enlaces optimizados a **Google Maps**.
-* 🧾 **Gestión Integral:** ABM completo de materias primas, productos, sucursales y órdenes de producción.
-* 🎨 **Interfaz:** Diseño responsivo y moderno basado en Bootstrap 5 + AdminLTE.
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI[Django templates + Bootstrap]
+        WS[Web Speech API<br/>speech-to-text]
+    end
+    subgraph Django
+        V[Views]
+        VP[utils.voice_llm<br/>LLM extraction]
+        RP[utils.voice_parser<br/>rule-based fallback]
+        FC[ia.forecasting<br/>Holt-Winters + backtest]
+        PS[produccion.services<br/>atomic order confirmation]
+    end
+    DB[(MySQL)]
+    LLM[[Claude API<br/>structured outputs]]
 
----
-
-## 📚 Tabla de Contenidos
-
-1.  [Prerrequisitos](#-prerrequisitos)
-2.  [Instalación y Configuración](#-instalación-y-configuración)
-    * [Clonar Repositorio](#1-clonar-el-repositorio)
-    * [Entorno Virtual](#2-crear-entorno-virtual)
-    * [Dependencias](#3-instalar-dependencias)
-    * [Base de Datos](#4-configurar-base-de-datos-mysql)
-    * [Variables de Entorno](#5-crear-archivo-env)
-3.  [Ejecución del Proyecto](#-ejecución-del-proyecto)
-4.  [Guía de Uso: Módulo de Voz](#-probar-el-módulo-de-voz)
-5.  [Solución de Problemas](#-solución-de-problemas-comunes)
-6.  [Notas para Evaluadores](#-notas-para-profesores)
-
----
-
-## 🔧 Prerrequisitos
-
-Asegúrese de tener instaladas las siguientes herramientas antes de comenzar:
-
-| Herramienta | Versión Requerida | Descripción |
-| :--- | :--- | :--- |
-| **Git** | Latest | Para la clonación del repositorio. |
-| **Python** | 3.8 o superior | Lenguaje base del backend. |
-| **MySQL Server** | 8.0+ | Motor de base de datos del MVP. |
-| **Navegador** | Chrome / Edge | Requerido para la compatibilidad con la API de micrófono. |
-| **ffmpeg** | (Opcional) | Solo necesario si se desea testear archivos de audio locales. |
-
----
-
-## 📥 Instalación y Configuración
-
-### 1. Clonar el Repositorio
-
-Abra su terminal y ejecute:
-
-```bash
-git clone [https://github.com/TU_USUARIO/TU_REPO.git](https://github.com/TU_USUARIO/TU_REPO.git)
-cd TU_REPO
+    WS -- transcript --> V
+    UI --> V
+    V --> VP
+    VP -- schema-validated JSON --> LLM
+    VP -. on any failure .-> RP
+    V --> FC
+    V --> PS
+    V --> DB
+    FC --> DB
+    PS --> DB
 ```
 
-### 2. Crear Entorno Virtual
+| Area | Implementation |
+|---|---|
+| Web | Django 5.2, server-rendered templates, Bootstrap 5, Chart.js |
+| Database | MySQL 8.4 in Docker (SQLite for quick local runs and tests) |
+| Voice | Browser Web Speech API for speech-to-text; Claude (`anthropic` SDK, Pydantic structured outputs) for extraction; rule-based parser as fallback. A server-side Google Cloud Speech-to-Text endpoint is also available. |
+| Forecasting | `statsmodels` ExponentialSmoothing (additive trend and weekly seasonality), rolling-origin backtest |
+| Ops | Docker Compose, gunicorn + WhiteNoise, GitHub Actions (ruff, pytest, migration check, eval) |
 
-Se recomienda aislar las dependencias del proyecto.
+## Run it
 
-**En Windows:**
-```bash
-python -m venv venv
-.\venv\Scripts\activate
-En macOS / Linux:
-
-python3 -m venv venv
-source venv/bin/activate
-```
-Debería ver (venv) al inicio de su línea de comandos.
-
-### 3. Instalar Dependencias
-```bash
-pip install -r requirements.txt
-```
-### 4. Configurar Base de Datos MySQL
-Ingrese a su cliente de MySQL (Workbench, DBeaver o terminal) y ejecute:
+### With Docker (recommended)
 
 ```bash
-CREATE DATABASE fabrica_chipa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-### 5. Crear Archivo .env
-Cree un archivo llamado .env en la raíz del proyecto (al mismo nivel que manage.py) y pegue el siguiente contenido:
-
-```bash
-# Configuración de Django
-DEBUG=True
-SECRET_KEY=clave_secreta_local_para_desarrollo
-
-# Configuración de Base de Datos
-DB_NAME=fabrica_chipa
-DB_USER=tu_usuario_mysql
-DB_PASSWORD=tu_password_mysql
-DB_HOST=localhost
-DB_PORT=3306
-
-# API Key - Google Speech-to-Text
-GOOGLE_SPEECH_API_KEY=SOLICITAR_AL_AUTOR
-[!IMPORTANT] ⚠️ La API KEY de voz no está incluida en el repositorio por seguridad. Por favor, solicítela directamente al alumno autor del TFG para poder probar el módulo de reconocimiento de voz.
+cp .env.example .env      # then set SECRET_KEY, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, DEMO_ADMIN_PASSWORD
+docker compose up --build
 ```
 
-## 🚀 Ejecución del Proyecto
-1. Aplicar Migraciones
-Genere las tablas en la base de datos:
+Open http://localhost:8000 and sign in with `DEMO_ADMIN_USERNAME` / `DEMO_ADMIN_PASSWORD` from your `.env`.
+On start the container runs migrations and `python manage.py seed`, which loads the synthetic demo data
+(8 branches, raw materials, a product with its recipe, production orders and forecasts).
+
+### Without Docker
 
 ```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env      # set SECRET_KEY; remove DATABASE_URL to use SQLite
 python manage.py migrate
-```
-2. Crear Superusuario
-Cree una cuenta administrativa para acceder al sistema:
-
-```bash
-python manage.py createsuperuser
-```
-Recomendado para pruebas: Usuario: admin / Contraseña: admin123
-
-3. Levantar el Servidor
-```bash
+python manage.py seed
 python manage.py runserver
 ```
-Acceda al sistema en su navegador: 👉 http://127.0.0.1:8000/
 
-## 🎤 Probar el Módulo de Voz
-El sistema permite la carga de datos mediante dictado. Siga estos pasos para validarlo:
+`mysqlclient` needs the MySQL client headers on Linux (`default-libmysqlclient-dev pkg-config`).
 
-Requisitos: Conceder permiso al micrófono en el navegador y tener la GOOGLE_SPEECH_API_KEY configurada.
+### Turn on LLM extraction
 
-Navegación: Ir a Materia Prima → Crear o Producción → Crear.
+Set `VOICE_LLM_ENABLED=true` and `ANTHROPIC_API_KEY` in `.env`. The model defaults to `claude-opus-5-5`
+(`VOICE_LLM_MODEL` overrides it). Without a key, or if the call fails, the rule-based parser answers and the
+response says so (`"fuente": "reglas"`).
 
-Acción:
+## Voice command extraction
 
-Haga click en el botón del micrófono 🎤.
+The browser transcribes speech; the server receives text like *"entraron dos kilos y medio de manteca"* and must
+return:
 
-Dicte una orden clara, por ejemplo:
+```json
+{"accion": "ingreso", "producto": "Manteca", "cantidad": 2.5, "unidad": "kg"}
+```
 
-"Ingresar 10 kilos de harina 0000" "Producir 5 bolsas de chipa tradicional"
+**LLM path** (`utils/voice_llm.py`). The transcript and the current catalog of products and raw materials go to
+Claude with a Pydantic schema as the output format, so the response is validated before it is used. The product must
+be a catalog name; if the model returns something else it is mapped to the closest entry or dropped. Effort is set
+to `low` because the task is short, and server-side fallbacks handle refusals.
 
-Resultado: El sistema procesará el audio y completará automáticamente los campos de cantidad, unidad y producto.
+**Rule-based path** (`utils/voice_parser.py`). Verb stems for the action, a unit alias table, Spanish number words
+and fractions ("medio", "treinta y cinco"), and fuzzy matching against the catalog. It runs offline and is the
+fallback for any LLM error.
 
-## 🛠 Solución de Problemas Comunes
-<details> <summary><strong>❌ Error: “No module named MySQLdb”</strong></summary>
+### Evaluation
 
-Es posible que falten los binarios de conexión. Intente instalar el cliente:
+`eval/voice_commands.jsonl` has 40 synthetic commands with the expected fields: voseo ("agregá"), numbers as words,
+fractions, missing action or unit, out-of-catalog products and speech-recognition errors ("queso para guay").
+`eval/run_voice_eval.py` reports per-field accuracy and exact match (all four fields right).
+
+| Extractor | Action | Product | Quantity | Unit | Exact match |
+|---|---|---|---|---|---|
+| Rule-based parser | 95% | 92.5% | 97.5% | 100% | **87.5%** (35/40) |
+| LLM (Claude) | — | — | — | — | not measured yet |
+
+The rule-based errors are verbs outside its list ("llegaron", "hicimos"), "queso" followed by extra words, and
+"dos kilos y medio". The LLM column will be filled in after running `python eval/run_voice_eval.py --llm`, which
+needs an API key.
+
+Caveat: the parser and the evaluation set were written by the same person, so this set is not independent and the
+rule-based score is likely optimistic. A fairer test would use commands dictated by real operators.
 
 ```bash
-pip install mysqlclient
+python eval/run_voice_eval.py            # rule-based parser
+python eval/run_voice_eval.py --llm      # plus the LLM (needs ANTHROPIC_API_KEY)
 ```
-Si falla en Windows, puede intentar como alternativa:
+
+## Demand forecasting
+
+`ia/forecasting.py` fits an additive Holt-Winters model (trend + weekly seasonality, parameters estimated by
+maximum likelihood) on 90 days of synthetic daily demand per product. Each forecast is backtested with a rolling
+origin: four non-overlapping windows of the same horizon, each scored on data the model did not see. The forecast
+page shows the model's MAPE next to a seasonal-naive baseline (same weekday last week).
+
+On the demo data: 7-day horizon, MAPE 3.3% vs 3.9% for the baseline; 14-day horizon, 3.8% vs 5.9%.
+These numbers come from a synthetic series with a known weekly pattern, so they show the evaluation method works,
+not how the model would do on real sales.
+
+![Forecast](docs/screenshots/forecast.png)
+
+## Delivery routing
+
+The operator picks the branches to visit; the app finds the shortest visiting order from the factory (exhaustive
+search, Haversine distances) and opens it as a multi-stop Google Maps route.
+
+![Logistics](docs/screenshots/logistics.png)
+
+## Technical decisions
+
+- **LLM for extraction, rules as the floor.** The voice flow must work without network or credits, so every LLM
+  failure (timeout, refusal, invalid output) falls back to the deterministic parser, and the UI is told which one
+  answered.
+- **Structured outputs instead of prompt-and-parse.** The schema is enforced by the API and validated by Pydantic;
+  catalog names are checked again on the server.
+- **Backtesting next to every forecast.** A forecast without an error estimate is hard to trust; the baseline shows
+  whether the model adds anything over "same as last week".
+- **Production confirmation is transactional.** Confirming an order locks the row, checks stock for every recipe
+  item, consumes raw materials, creates the lot and the finished-goods movement in one transaction, and rejects a
+  second confirmation.
+- **Domain names stay in Spanish.** Models, URLs and UI are in Spanish because the users are; new modules and all
+  documentation are in English.
+
+## Project layout
+
+```
+core/            branches, dashboard, seed command
+materias_primas/ raw materials and stock movements
+productos/       finished goods, lots and FEFO dispatch (first expired, first out)
+produccion/      recipes (BOM), production orders, atomic confirmation
+ia/              forecasting (statsmodels), forecast views, voice endpoints
+logistica/       route optimisation and Google Maps export
+utils/           voice parser (rules) and LLM extractor
+eval/            voice extraction dataset and evaluation script
+tests/           pytest suite
+```
+
+## Tests
 
 ```bash
-pip install pymysql
+pytest          # 41 tests: parser, LLM fallback (fake client), forecasting, production, views
+ruff check .
 ```
-</details>
 
-<details> <summary><strong>❌ Error: “Access denied for user”</strong></summary>
+## License
 
-Verifique que los valores en su archivo .env coincidan con su instalación local de MySQL:
-```bash
-DB_USER
-
-DB_PASSWORD
-
-DB_PORT (Por defecto es 3306)
-```
-</details>
-
-<details> <summary><strong>❌ El micrófono no funciona o no transcribe</strong></summary>
-
-Verifique que el navegador (Chrome/Edge) tenga permisos para acceder al micrófono (icono de candado en la barra de direcciones).
-
-Abra la consola del navegador (F12) para ver si hay errores de JS.
-
-Asegúrese de haber pegado la GOOGLE_SPEECH_API_KEY correcta en el archivo .env.
-
-</details>
-
-## 📄 Notas para Profesores
-Simulación de IA: El módulo de predicción de demanda utiliza datos sintéticos y algoritmos estadísticos estándar para fines demostrativos; no realiza un re-entrenamiento de modelos en tiempo real.
-
-Logística: La funcionalidad de ruteo genera enlaces dinámicos a Google Maps basados en las direcciones de las sucursales seleccionadas.
-
-Evaluación: La interfaz ha sido diseñada para ser intuitiva y permitir una evaluación fluida de las funcionalidades core sin necesidad de configuraciones complejas de infraestructura.
+No license yet: all rights reserved. Contact me if you want to reuse it.
