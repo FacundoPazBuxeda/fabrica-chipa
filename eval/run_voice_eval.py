@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
     python eval/run_voice_eval.py                 # rule-based parser only
-    python eval/run_voice_eval.py --llm           # also the LLM (needs ANTHROPIC_API_KEY)
+    python eval/run_voice_eval.py --llm           # also the LLM (VOICE_LLM_PROVIDER + its API key)
     python eval/run_voice_eval.py --llm --json eval/results.json
 
 Scoring: per-field accuracy (action, product, quantity, unit) and exact match
@@ -97,11 +97,10 @@ def main() -> None:
     print_report("Rule-based parser", results["rules"])
 
     if args.llm:
-        import os
+        from utils.voice_llm import extract_with_llm, llm_model, llm_provider
 
-        from utils.voice_llm import DEFAULT_MODEL, extract_with_llm
-
-        model = os.environ.get("VOICE_LLM_MODEL", DEFAULT_MODEL)
+        provider = llm_provider()
+        model = llm_model(provider)
 
         def predict_llm(text: str) -> dict:
             try:
@@ -111,8 +110,8 @@ def main() -> None:
                 return {}
 
         results["llm"] = score(cases, predict_llm)
-        results["llm"]["model"] = model
-        print_report(f"LLM extractor ({model})", results["llm"])
+        results["llm"]["model"] = f"{provider}/{model}"
+        print_report(f"LLM extractor ({provider}/{model})", results["llm"])
 
     if args.json:
         args.json.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -4,7 +4,8 @@ A Django app for a small chipá (Paraguayan/Argentine cheese bread) factory: raw
 orders, finished-goods lots, branches and delivery routes, plus three applied-ML features:
 
 - **Voice data entry.** Operators dictate commands such as *"descontá 250 gramos de sal"*. The transcript is turned
-  into a structured command (action, product, quantity, unit) by an **LLM with structured outputs**, with a
+  into a structured command (action, product, quantity, unit) by an **LLM with structured outputs** (OpenAI or
+  Claude, configurable), with a
   **rule-based parser as fallback**. Both are measured on a labelled evaluation set.
 - **Demand forecasting.** Holt-Winters (statsmodels) on daily demand, with **rolling-origin backtesting** and MAPE
   compared against a seasonal-naive baseline, shown next to every forecast.
@@ -32,7 +33,7 @@ flowchart LR
         PS[produccion.services<br/>atomic order confirmation]
     end
     DB[(MySQL)]
-    LLM[[Claude API<br/>structured outputs]]
+    LLM[[OpenAI or Claude API<br/>structured outputs]]
 
     WS -- transcript --> V
     UI --> V
@@ -50,7 +51,7 @@ flowchart LR
 |---|---|
 | Web | Django 5.2, server-rendered templates, Bootstrap 5, Chart.js |
 | Database | MySQL 8.4 in Docker (SQLite for quick local runs and tests) |
-| Voice | Browser Web Speech API for speech-to-text; Claude (`anthropic` SDK, Pydantic structured outputs) for extraction; rule-based parser as fallback. A server-side Google Cloud Speech-to-Text endpoint is also available. |
+| Voice | Browser Web Speech API for speech-to-text; OpenAI (Responses API) or Claude (Messages API) with Pydantic structured outputs for extraction; rule-based parser as fallback. A server-side Google Cloud Speech-to-Text endpoint is also available. |
 | Forecasting | `statsmodels` ExponentialSmoothing (additive trend and weekly seasonality), rolling-origin backtest |
 | Ops | Docker Compose, gunicorn + WhiteNoise, GitHub Actions (ruff, pytest, migration check, eval) |
 
@@ -82,8 +83,9 @@ python manage.py runserver
 
 ### Turn on LLM extraction
 
-Set `VOICE_LLM_ENABLED=true` and `ANTHROPIC_API_KEY` in `.env`. The model defaults to `claude-opus-5-5`
-(`VOICE_LLM_MODEL` overrides it). Without a key, or if the call fails, the rule-based parser answers and the
+Set `VOICE_LLM_ENABLED=true`, choose `VOICE_LLM_PROVIDER` (`openai` or `anthropic`) and set the matching
+`OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in `.env`. Default models are `gpt-5-mini` and `claude-opus-5-5`;
+`VOICE_LLM_MODEL` overrides them. Without a key, or if the call fails, the rule-based parser answers and the
 response says so (`"fuente": "reglas"`).
 
 ## Voice command extraction
@@ -96,9 +98,9 @@ return:
 ```
 
 **LLM path** (`utils/voice_llm.py`). The transcript and the current catalog of products and raw materials go to
-Claude with a Pydantic schema as the output format, so the response is validated before it is used. The product must
-be a catalog name; if the model returns something else it is mapped to the closest entry or dropped. Effort is set
-to `low` because the task is short, and server-side fallbacks handle refusals.
+the configured provider with a Pydantic schema as the output format (`responses.parse` on OpenAI,
+`messages.parse` on Claude), so the response is validated before it is used. The product must be a catalog name; if
+the model returns something else it is mapped to the closest entry or dropped.
 
 **Rule-based path** (`utils/voice_parser.py`). Verb stems for the action, a unit alias table, Spanish number words
 and fractions ("medio", "treinta y cinco"), and fuzzy matching against the catalog. It runs offline and is the
@@ -113,10 +115,10 @@ fractions, missing action or unit, out-of-catalog products and speech-recognitio
 | Extractor | Action | Product | Quantity | Unit | Exact match |
 |---|---|---|---|---|---|
 | Rule-based parser | 95% | 92.5% | 97.5% | 100% | **87.5%** (35/40) |
-| LLM (Claude) | — | — | — | — | not measured yet |
+| LLM (OpenAI) | — | — | — | — | not measured yet |
 
 The rule-based errors are verbs outside its list ("llegaron", "hicimos"), "queso" followed by extra words, and
-"dos kilos y medio". The LLM column will be filled in after running `python eval/run_voice_eval.py --llm`, which
+"dos kilos y medio". The LLM row will be filled in after running `python eval/run_voice_eval.py --llm`, which
 needs an API key.
 
 Caveat: the parser and the evaluation set were written by the same person, so this set is not independent and the
@@ -124,7 +126,7 @@ rule-based score is likely optimistic. A fairer test would use commands dictated
 
 ```bash
 python eval/run_voice_eval.py            # rule-based parser
-python eval/run_voice_eval.py --llm      # plus the LLM (needs ANTHROPIC_API_KEY)
+python eval/run_voice_eval.py --llm      # plus the LLM (VOICE_LLM_PROVIDER and its API key)
 ```
 
 ## Demand forecasting
