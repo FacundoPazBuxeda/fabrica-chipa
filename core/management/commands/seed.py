@@ -1,11 +1,17 @@
 """
-python manage.py seed_demo
+python manage.py seed [--reset]
 
-Carga datos de ejemplo para la demo del TFG.
-Idempotente: si los datos ya existen, no los duplica.
-Usa --reset para borrar y recrear todo desde cero.
+Loads synthetic demo data (branches, raw materials, a product with its recipe,
+production orders and demand forecasts). Idempotent: existing rows are reused.
+--reset deletes the demo data first.
+
+The demo user is read from DEMO_ADMIN_USERNAME / DEMO_ADMIN_PASSWORD.
+If no password is configured, a random one is generated and printed once.
 """
 
+import secrets
+
+import environ
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -37,9 +43,8 @@ class Command(BaseCommand):
             self._crear_orden_produccion(producto, usuario)
             self._crear_predicciones(producto)
 
-        self.stdout.write(self.style.SUCCESS("\n[OK] Seed de demo cargado exitosamente."))
-        self.stdout.write("   Usuario: admin  |  Contraseña: admin123")
-        self.stdout.write("   Accedé en: http://127.0.0.1:8000/\n")
+        self.stdout.write(self.style.SUCCESS("\n[OK] Demo data loaded."))
+        self.stdout.write(f"   User: {usuario.username}")
 
     # ------------------------------------------------------------------ #
 
@@ -65,16 +70,24 @@ class Command(BaseCommand):
         Sucursal.objects.all().delete()
 
     def _crear_usuario(self):
+        env = environ.Env()
+        username = env("DEMO_ADMIN_USERNAME", default="admin")
         user, created = User.objects.get_or_create(
-            username="admin",
-            defaults={"is_staff": True, "is_superuser": True, "email": "admin@fabrica.com"},
+            username=username,
+            defaults={"is_staff": True, "is_superuser": True, "email": "admin@example.com"},
         )
         if created:
-            user.set_password("admin123")
+            password = env("DEMO_ADMIN_PASSWORD", default="")
+            if not password:
+                password = secrets.token_urlsafe(12)
+                self.stdout.write(
+                    self.style.WARNING(f"  [!] DEMO_ADMIN_PASSWORD not set. Generated password: {password}")
+                )
+            user.set_password(password)
             user.save()
-            self.stdout.write("  [+] Usuario admin creado")
+            self.stdout.write(f"  [+] User '{username}' created")
         else:
-            self.stdout.write("  [=] Usuario admin ya existe")
+            self.stdout.write(f"  [=] User '{username}' already exists")
         return user
 
     def _crear_sucursales(self):
@@ -195,7 +208,7 @@ class Command(BaseCommand):
                     materia_id=obj.id,
                     cantidad=stock_inicial,
                     usuario=usuario,
-                    observaciones="Stock inicial — cargado por seed_demo",
+                    observaciones="Stock inicial — cargado por seed",
                 )
                 self.stdout.write(f"  [MP] MP '{obj.nombre}' creada (stock: {stock_inicial} {obj.unidad_medida})")
             else:
