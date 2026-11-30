@@ -1,36 +1,36 @@
-# Virtual env
+# Environment and secrets
+.env
+credenciales/
+*-credentials.json
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
 venv/
 env/
-
-# Credenciales
-credenciales/
-*.json
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # Django
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# SQLite (por si usas)
 *.sqlite3
+staticfiles/
+media/
 
-# Archivos temporales
+# Logs and recorded audio
 *.log
 *.wav
 *.webm
 *.ogg
 
-# VSCode / PyCharm
+# Editors / OS
 .vscode/
 .idea/
-
-# OS files
 .DS_Store
 Thumbs.db
 
-# Railway configs
-.env
-
-# Herramienta de tunel para la demo (no versionar el binario)
+# Tunnel binary used for the thesis demo
 cloudflared.exe

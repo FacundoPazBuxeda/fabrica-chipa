@@ -10,32 +10,29 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import os
 from pathlib import Path
 
+import environ
 from django.contrib.messages import constants as message_constants
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-CREDENTIALS_PATH = BASE_DIR / "credenciales" / "fabrica-chipa-stt-31c285048c55.json"
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = str(CREDENTIALS_PATH)
+# All deployment-specific settings come from environment variables.
+# A local .env file is loaded if present (see .env.example).
+env = environ.Env(
+    DEBUG=(bool, False),
+    ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
+    CSRF_TRUSTED_ORIGINS=(list, []),
+)
+environ.Env.read_env(BASE_DIR / ".env")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+SECRET_KEY = env("SECRET_KEY")
+DEBUG = env("DEBUG")
+ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-k0zlu8ixu0(%4o)ns4@8gq24@cu2%5%6m=9%*kjopohzjn0fq7'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-# Para la demo en LAN (acceso desde el celular en la misma red / hotspot).
-# Con DEBUG=True y '*' alcanza; revertir a [] si se quiere endurecer.
-ALLOWED_HOSTS = ['*']
-
-# Necesario para que los formularios (login, ingresos) funcionen cuando se accede
-# a traves del tunel HTTPS de cloudflared (TLS terminado fuera de Django).
-CSRF_TRUSTED_ORIGINS = ['https://*.trycloudflare.com']
+# Google Cloud Speech-to-Text (optional). The Google client library reads
+# GOOGLE_APPLICATION_CREDENTIALS from the environment by itself.
 
 
 # Application definition
@@ -91,20 +88,14 @@ WSGI_APPLICATION = 'fabrica_chipa.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# DATABASE_URL examples:
+#   mysql://user:password@localhost:3306/fabrica_chipa   (Docker / production)
+#   sqlite:///db.sqlite3                                (quick local runs and tests)
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'fabrica_chipa',
-        'USER': 'root',
-        'PASSWORD': 'root',
-        'HOST': 'localhost',
-        'PORT': '3306',
-        'OPTIONS': {
-            'charset': 'utf8mb4',
-            'use_unicode': True,
-        }
-    }
+    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
+if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql":
+    DATABASES["default"].setdefault("OPTIONS", {}).update({"charset": "utf8mb4"})
 
 
 # Password validation
@@ -143,6 +134,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
