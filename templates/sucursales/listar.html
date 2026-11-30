@@ -26,8 +26,11 @@
             <td>{{ s.tipo }}</td>
             <td>
                 <a href="{% url 'editar_sucursal' s.id %}" class="btn btn-sm btn-warning">Editar</a>
-                <a href="{% url 'eliminar_sucursal' s.id %}" class="btn btn-sm btn-danger"
-                   onclick="return confirm('¿Eliminar sucursal?')">Eliminar</a>
+                <form method="post" action="{% url 'eliminar_sucursal' s.id %}" class="d-inline"
+                      onsubmit="return confirm('¿Eliminar sucursal?')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                </form>
             </td>
         </tr>
         {% empty %}

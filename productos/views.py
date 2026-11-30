@@ -1,12 +1,11 @@
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from productos.models import Producto, MovimientoProducto
-from productos.services import (
-    registrar_egreso_producto,
-    obtener_stock_producto
-)
-from produccion.models import Lote
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from produccion.models import Lote
+from productos.models import Producto
+from productos.services import obtener_stock_producto, registrar_egreso_producto
 
 
 @login_required
@@ -128,6 +127,7 @@ def editar_producto(request, producto_id):
 
 
 @login_required
+@require_POST
 def eliminar_producto(request, producto_id):
     producto = get_object_or_404(Producto, pk=producto_id, activo=True)
     producto.activo = False

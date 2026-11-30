@@ -1,13 +1,10 @@
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from materias_primas.models import MateriaPrima, MovimientoMateriaPrima
-from materias_primas.services import (
-    registrar_ingreso_materia_prima,
-    obtener_stock_materia_prima
-)
-
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
+from materias_primas.models import MateriaPrima, MovimientoMateriaPrima
+from materias_primas.services import obtener_stock_materia_prima, registrar_ingreso_materia_prima
 
 
 @login_required
@@ -111,6 +108,7 @@ def editar_materia_prima(request, materia_id):
 
 
 @login_required
+@require_POST
 def eliminar_materia_prima(request, materia_id):
     materia = get_object_or_404(MateriaPrima, pk=materia_id, activo=True)
     materia.activo = False

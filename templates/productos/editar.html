@@ -42,11 +42,11 @@
     <button class="btn btn-primary">Guardar cambios</button>
     <a href="{% url 'listar_productos' %}" class="btn btn-secondary ms-2">Volver</a>
 
-    <a href="{% url 'eliminar_producto' producto.id %}"
-       class="btn btn-danger float-end"
-       onclick="return confirm('¿Eliminar (inactivar) este producto?')">
+    <button type="submit" formaction="{% url 'eliminar_producto' producto.id %}" formnovalidate
+            class="btn btn-danger float-end"
+            onclick="return confirm('¿Eliminar (inactivar) este producto?')">
         Eliminar
-    </a>
+    </button>
 </form>
 
 {% endblock %}

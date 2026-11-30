@@ -1,6 +1,7 @@
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from core.models import Sucursal
 
@@ -57,6 +58,7 @@ def editar_sucursal(request, sucursal_id):
 
 
 @login_required
+@require_POST
 def eliminar_sucursal(request, sucursal_id):
     sucursal = get_object_or_404(Sucursal, pk=sucursal_id)
     sucursal.activo = False

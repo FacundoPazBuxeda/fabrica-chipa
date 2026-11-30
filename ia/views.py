@@ -2,18 +2,15 @@
 
 import logging
 
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-
+from django.shortcuts import get_object_or_404, redirect, render
 from google.cloud import speech_v1p1beta1 as speech
 
-from core.models import Sucursal
-from productos.models import Producto
-from ia.models import PrediccionDemandaIA, PrediccionDemandaDetalleIA, DemandaHistoricaIA
+from ia.models import DemandaHistoricaIA, PrediccionDemandaDetalleIA, PrediccionDemandaIA
 from ia.services import generar_prediccion
+from productos.models import Producto
 from utils.voice_llm import interpret_voice_command
 
 logger = logging.getLogger(__name__)
@@ -100,7 +97,6 @@ def ver_prediccion(request, prediccion_id: int):
     )
 
 
-@csrf_exempt
 @login_required
 def transcribir_audio(request):
     """

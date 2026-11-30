@@ -84,11 +84,13 @@
                                class="btn btn-sm btn-outline-warning" title="Editar">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <a href="{% url 'eliminar_materia_prima' m.id %}"
-                               class="btn btn-sm btn-outline-danger" title="Eliminar"
-                               onclick="return confirm('¿Eliminar materia prima?')">
-                                <i class="bi bi-trash"></i>
-                            </a>
+                            <form method="post" action="{% url 'eliminar_materia_prima' m.id %}" class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar materia prima?')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                     {% if m.descripcion %}

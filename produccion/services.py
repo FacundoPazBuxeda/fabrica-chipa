@@ -1,12 +1,13 @@
-from django.db import transaction
-from django.utils import timezone
 from datetime import timedelta
 
-from produccion.models import OrdenProduccion, Receta, RecetaItem, Lote
+from django.db import transaction
+from django.utils import timezone
+
 from materias_primas.services import (
-    registrar_consumo_materia_prima,
     obtener_stock_materia_prima,
+    registrar_consumo_materia_prima,
 )
+from produccion.models import Lote, OrdenProduccion, Receta, RecetaItem
 from productos.models import MovimientoProducto
 
 
@@ -14,6 +15,10 @@ from productos.models import MovimientoProducto
 def confirmar_produccion(orden_id, usuario):
     op = OrdenProduccion.objects.select_for_update().get(pk=orden_id)
     producto = op.id_producto
+
+    # The row lock above makes this check safe against double submissions.
+    if Lote.objects.filter(id_orden_produccion=op).exists():
+        raise Exception("La orden de producción ya fue confirmada.")
 
     # 1. Obtener la receta activa
     receta = Receta.objects.filter(id_producto=producto, es_activa=True).first()
